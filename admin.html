@@ -7,7 +7,22 @@
 <section id="view-products" class="admin-view hidden"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">MENU CATALOG</span><h3>Daftar menu</h3></div><button id="add-product-btn" class="button button-primary">＋ Tambah menu</button></div><div class="table-wrap"><table><thead><tr><th>Menu</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="products-table"><tr><td colspan="5">Memuat menu…</td></tr></tbody></table></div></div></section>
 <section id="view-categories" class="admin-view hidden"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">MENU GROUPING</span><h3>Kategori menu</h3></div><button id="add-category-btn" class="button button-primary">＋ Tambah kategori</button></div><div id="categories-list" class="category-admin-list"></div></div></section>
 <section id="view-admins" class="admin-view hidden"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">TEAM ACCESS</span><h3>Pengguna admin</h3></div><button id="invite-admin-btn" class="button button-primary">＋ Undang admin</button></div><p class="muted">Undangan dikirim melalui Supabase Auth. Role admin baru otomatis dibatasi sebagai admin biasa.</p><div id="admins-list" class="admin-list"></div></div></section>
-<section id="view-settings" class="admin-view hidden"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">BRAND IDENTITY</span><h3>Identitas restoran</h3></div></div><form id="settings-form" class="settings-form"><label>Nama restoran<input id="setting-name" required></label><label>Tagline<input id="setting-tagline"></label><label>Deskripsi singkat<textarea id="setting-description" rows="3"></textarea></label><label>Alamat<input id="setting-address"></label><label>WhatsApp<input id="setting-whatsapp" placeholder="08xxxxxxxxxx"></label><label>Instagram<input id="setting-instagram" placeholder="@jarimanis"></label><button class="button button-primary" type="submit">Simpan pengaturan</button><p id="settings-message" class="form-message"></p></form></div></section>
+<section id="view-settings" class="admin-view hidden"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">BRAND IDENTITY</span><h3>Identitas restoran</h3></div></div><form id="settings-form" class="settings-form">
+<label>Nama restoran<input id="setting-name" required></label>
+<label>Tagline<input id="setting-tagline"></label>
+<div class="settings-group">
+<span class="settings-group-title">Teks Hero (halaman utama)</span>
+<label>Teks kecil di atas judul<input id="setting-hero-eyebrow" placeholder="A LITTLE JOY IN EVERY BITE"></label>
+<label>Judul hero — baris 1<input id="setting-hero-title" placeholder="Good food."></label>
+<label>Judul hero — baris 2 (miring / aksen)<input id="setting-hero-title-accent" placeholder="Good mood."></label>
+<label>Deskripsi hero<textarea id="setting-description" rows="3" placeholder="Temukan sajian favorit untuk menemani setiap momenmu di Jari Manis."></textarea></label>
+</div>
+<label>Alamat (tampil di footer)<input id="setting-address"></label>
+<label>WhatsApp (tampil di footer)<input id="setting-whatsapp" placeholder="08xxxxxxxxxx"></label>
+<label>Instagram (tampil di footer)<input id="setting-instagram" placeholder="@jarimanis"></label>
+<button class="button button-primary" type="submit">Simpan pengaturan</button>
+<p id="settings-message" class="form-message"></p>
+</form></div></section>
 </main>
 <div id="modal-root"></div><div id="toast-root" class="toast-root" aria-live="polite"></div>
 <script type="module" src="js/admin/app.js"></script></body></html>

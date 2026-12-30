@@ -35,7 +35,10 @@ create table if not exists public.restaurant_settings (
   id integer primary key default 1 check (id=1),
   name text not null default 'Jari Manis',
   tagline text not null default 'Coffee & Food',
-  description text not null default '',
+  description text not null default 'Temukan sajian favorit untuk menemani setiap momenmu di Jari Manis.',
+  hero_eyebrow text not null default 'A LITTLE JOY IN EVERY BITE',
+  hero_title text not null default 'Good food.',
+  hero_title_accent text not null default 'Good mood.',
   address text not null default '',
   whatsapp text not null default '',
   instagram text not null default '',
@@ -43,7 +46,13 @@ create table if not exists public.restaurant_settings (
   banner_url text,
   updated_at timestamptz not null default now()
 );
+alter table public.restaurant_settings
+  add column if not exists hero_eyebrow text not null default 'A LITTLE JOY IN EVERY BITE',
+  add column if not exists hero_title text not null default 'Good food.',
+  add column if not exists hero_title_accent text not null default 'Good mood.';
+alter table public.restaurant_settings alter column description set default 'Temukan sajian favorit untuk menemani setiap momenmu di Jari Manis.';
 insert into public.restaurant_settings(id,name,tagline) values(1,'Jari Manis','Coffee & Food') on conflict(id) do nothing;
+update public.restaurant_settings set description='Temukan sajian favorit untuk menemani setiap momenmu di Jari Manis.' where id=1 and coalesce(description,'')='';
 
 create table if not exists public.activity_logs (
   id uuid primary key default gen_random_uuid(),

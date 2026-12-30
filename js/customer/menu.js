@@ -7,6 +7,15 @@ const tabs = document.querySelector("#category-tabs");
 const search = document.querySelector("#menu-search");
 const message = document.querySelector("#menu-message");
 const footerSocial = document.querySelector("#footer-social");
+const footerAddress = document.querySelector("#footer-address");
+const heroEls = {
+  eyebrow: document.querySelector("#hero-eyebrow"),
+  title: document.querySelector("#hero-title"),
+  accent: document.querySelector("#hero-title-accent"),
+  description: document.querySelector("#hero-description")
+};
+
+const mapPinIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-5.7 7-11a7 7 0 1 0-14 0c0 5.3 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 
 const socialIcons = {
   instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor"/></svg>',
@@ -41,6 +50,31 @@ function renderSocial(settings = {}) {
   if (wa) links.push({ label: "WhatsApp", url: wa, icon: socialIcons.whatsapp });
   footerSocial.innerHTML = links.map(l => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${l.label} Jari Manis">${l.icon}<span>${l.label}</span></a>`).join("");
   footerSocial.classList.toggle("hidden", !links.length);
+}
+
+function renderAddress(value) {
+  if (!footerAddress) return;
+  const address = String(value || "").trim();
+  if (!address) {
+    footerAddress.classList.add("hidden");
+    footerAddress.innerHTML = "";
+    return;
+  }
+  footerAddress.innerHTML = `${mapPinIcon}<span>${escapeHtml(address)}</span>`;
+  footerAddress.href = /^https?:\/\//i.test(address) ? address : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  footerAddress.classList.remove("hidden");
+}
+
+function applyHero(settings = {}) {
+  const fields = [
+    [heroEls.eyebrow, settings.hero_eyebrow],
+    [heroEls.title, settings.hero_title],
+    [heroEls.accent, settings.hero_title_accent],
+    [heroEls.description, settings.description]
+  ];
+  fields.forEach(([el, value]) => {
+    if (el && typeof value === "string" && value.trim()) el.textContent = value.trim();
+  });
 }
 
 let products = [], categories = [], active = "all";
@@ -85,14 +119,16 @@ async function load() {
     categories = [{ id: "c1", name: "Coffee", is_active: true }, { id: "c2", name: "Food & Pastry", is_active: true }];
     renderTabs();
     render();
+    applyHero({});
     renderSocial({});
+    renderAddress("");
     message.textContent = "Mode pratinjau: hubungkan Supabase untuk menampilkan menu asli.";
     return;
   }
   const [p, c, s] = await Promise.all([
     supabase.from("products").select("id,name,description,price,image_path,image_url,is_available,category_id,sort_order").eq("is_published", true).order("sort_order"),
     supabase.from("categories").select("id,name,is_active,sort_order").eq("is_active", true).order("sort_order"),
-    supabase.from("restaurant_settings").select("name,tagline,instagram,whatsapp").eq("id", 1).maybeSingle()
+    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram").eq("id", 1).maybeSingle()
   ]);
   if (p.error || c.error) {
     grid.innerHTML = '<div class="empty-state">Menu belum dapat dimuat. Periksa konfigurasi dan kebijakan Supabase.</div>';
@@ -102,7 +138,9 @@ async function load() {
   categories = c.data || [];
   renderTabs();
   render();
+  applyHero(s.data || {});
   renderSocial(s.data || {});
+  renderAddress(s.data?.address);
   if (s.data?.name) document.title = `${s.data.name} — ${s.data.tagline || "Coffee & Food"}`;
 }
 

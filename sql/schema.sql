@@ -91,7 +91,8 @@ create policy "Admins manage categories" on public.categories for all to authent
 drop policy if exists "Admins manage products" on public.products;
 create policy "Admins manage products" on public.products for all to authenticated using (public.is_active_admin()) with check (public.is_active_admin());
 drop policy if exists "Super admins manage settings" on public.restaurant_settings;
-create policy "Super admins manage settings" on public.restaurant_settings for all to authenticated using (public.is_super_admin()) with check (public.is_super_admin());
+drop policy if exists "Admins manage settings" on public.restaurant_settings;
+create policy "Admins manage settings" on public.restaurant_settings for all to authenticated using (public.is_active_admin()) with check (public.is_active_admin());
 
 -- Admin profiles: admins can read own profile; super admins manage team.
 drop policy if exists "Admins read profiles" on public.admin_profiles;

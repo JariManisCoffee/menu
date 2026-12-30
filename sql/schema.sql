@@ -106,6 +106,8 @@ grant select, insert, update, delete on public.categories, public.products to au
 grant select, insert, update on public.restaurant_settings to authenticated;
 grant select, insert, update, delete on public.admin_profiles to authenticated;
 grant select, insert on public.activity_logs to authenticated;
+grant usage on schema public to service_role;
+grant all privileges on public.admin_profiles, public.categories, public.products, public.restaurant_settings, public.activity_logs to service_role;
 
 -- Storage bucket: menu-images is public for displaying menu photos.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)

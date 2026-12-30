@@ -8,6 +8,15 @@
 .settings-hours-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .settings-hours small{font-size:10px;line-height:1.6}
 .settings-hours input[type="time"]{font-variant-numeric:tabular-nums}
+.settings-form select{border:1px solid var(--line);border-radius:5px;padding:11px;background:white;outline:none;font-size:12px;color:var(--ink);width:100%}
+.settings-form select:focus{border-color:var(--gold)}
+.settings-media{display:flex;align-items:center;gap:12px;padding:10px;border:1px dashed var(--line);border-radius:7px;background:#fff}
+.settings-media-item{flex:1;min-width:0}
+.settings-media-label{display:block;font-size:11px;font-weight:700;margin-bottom:2px}
+.settings-media input[type="file"]{padding:8px;font-size:11px}
+.settings-media-preview{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#f0ece3;flex:none}
+.settings-media-preview.hidden{display:none}
+.settings-form small{font-size:10px;line-height:1.6;font-weight:400}
 
 .side-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#c05a4a;color:#fff;font-size:9px;font-weight:800;display:inline-grid;place-items:center}
 .side-badge.hidden{display:none!important}
@@ -65,9 +74,9 @@
 .cashier-focus .oc-actions .button{width:100%;order:-1}
 
 /* Struk */
-#print-area{display:none}
+#print-area{display:none;--receipt-paper:58mm}
 @media print{
-  @page{size:58mm auto;margin:2mm}
+  @page{size:var(--receipt-paper,58mm) auto;margin:2mm}
   html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important}
   body>*{display:none!important}
   #print-area{display:block!important}
@@ -77,10 +86,13 @@
 /* Struk: gaya dipakai sama persis oleh @media print dan pratinjau layar */
 .r-copy{font-family:"DM Sans",Arial,sans-serif;color:#000;font-size:9pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:0 1mm 4mm;background:#fff}
 .r-copy+.r-copy{page-break-before:always;break-before:page;border-top:1px dashed #000;margin-top:4mm;padding-top:4mm}
+/* Ukuran huruf nota: small / normal / large */
+.r-font-small{font-size:7.5pt;line-height:1.3}
+.r-font-large{font-size:10.5pt;line-height:1.4}
 @media screen{
-  #print-preview{position:fixed;inset:0;z-index:120;overflow:auto;background:#e9e5dc;padding:18px}
-  .print-preview-box{width:219px;margin:0 auto;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:8px 0}
-  .print-preview-actions{max-width:219px;margin:0 auto 12px;display:flex;gap:6px;justify-content:space-between;font:600 11px "DM Sans",sans-serif}
+  #print-preview{position:fixed;inset:0;z-index:120;overflow:auto;background:#e9e5dc;padding:18px;--receipt-paper:58mm}
+  .print-preview-box{width:var(--receipt-paper,58mm);max-width:100%;margin:0 auto;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:8px 2mm}
+  .print-preview-actions{width:var(--receipt-paper,58mm);max-width:100%;margin:0 auto 12px;display:flex;gap:6px;justify-content:space-between;align-items:center;font:600 11px "DM Sans",sans-serif}
   .print-preview-actions button{border:0;border-radius:6px;padding:7px 10px;background:#292820;color:#fff;font:600 11px "DM Sans",sans-serif;cursor:pointer}
   .print-preview-actions small{color:#6a6558;align-self:center}
 }
@@ -88,8 +100,35 @@
 .r-kitchen .r-copy-tag{background:#000;color:#fff;padding:1.5mm;text-align:center;font-weight:700;border:0}
 .r-brand{display:flex;align-items:center;gap:2mm;margin:1mm 0 2mm}
 .r-logo{width:9mm;height:9mm;border:0.4mm solid #000;border-radius:50%;display:grid;place-items:center;font:700 9pt Georgia,serif;flex:none}
+.r-logo-img{width:10mm;height:10mm;object-fit:cover;border-radius:50%;flex:none;border:0.3mm solid #000}
 .r-brand strong{display:block;font:700 11.5pt Georgia,serif;line-height:1.1}
 .r-brand span{display:block;font-size:6.5pt;letter-spacing:1px;text-transform:uppercase}
+.r-address{font-size:6.8pt;line-height:1.4;margin:0 0 2mm;color:#222}
+.r-footer{font-size:7pt;text-align:center;margin:2mm 0 0;line-height:1.45}
+.r-font-large .r-brand strong{font-size:13pt}
+.r-font-large .r-code{font-size:26pt}
+.r-font-large .r-row{font-size:9.5pt}
+.r-font-large .r-items{font-size:10.5pt}
+.r-font-large .r-items th{font-size:7.5pt}
+.r-font-large .r-total{font-size:13pt}
+.r-font-large .r-notes{font-size:10pt}
+.r-font-large .r-thanks{font-size:8pt}
+.r-font-large .r-address{font-size:7.6pt}
+.r-font-large .r-footer{font-size:8pt}
+.r-font-small .r-brand strong{font-size:10pt}
+.r-font-small .r-code{font-size:19pt}
+.r-font-small .r-row{font-size:7pt}
+.r-font-small .r-items{font-size:7.8pt}
+.r-font-small .r-total{font-size:9.5pt}
+.r-font-small .r-thanks{font-size:6pt}
+.r-font-small .r-address{font-size:6pt}
+.r-font-small .r-footer{font-size:6pt}
+/* 80mm: ruang lebih lega */
+.r-paper-80 .r-code{letter-spacing:2.5px}
+.r-paper-80 .r-row{font-size:8.5pt}
+.r-paper-80 .r-items{font-size:9.5pt}
+.r-paper-80.r-kitchen .r-code{font-size:30pt}
+.r-paper-80.r-kitchen .r-items{font-size:12pt}
 .r-copy h1{font:700 8.5pt "DM Sans",Arial,sans-serif;letter-spacing:1.6px;text-align:center;margin:2mm 0 1mm}
 .r-code{font:800 22pt "DM Sans",Arial,sans-serif;letter-spacing:1.5px;text-align:center;margin:0 0 2mm;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:1.5mm 0}
 .r-kitchen .r-code{font-size:26pt;font-weight:900}

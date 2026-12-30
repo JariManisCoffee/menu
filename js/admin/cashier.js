@@ -4,7 +4,7 @@ import { rupiah, escapeHtml, toast } from "../shared/utils.js";
 
 const $ = s => document.querySelector(s);
 
-const state = { orders: [], tab: "active", channel: null, loaded: false, busy: false, profile: null };
+const state = { orders: [], tab: "active", channel: null, loaded: false, busy: false, profile: null, settings: {} };
 const paymentLabel = m => ({ qris: "QRIS", bank_transfer: "Transfer", cash: "Tunai" }[m] || m);
 const serviceLabel = s => (s === "take_away" ? "Take away" : "Dine-in");
 const fmtTime = v => v ? new Date(v).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "—";
@@ -212,13 +212,33 @@ function renderWatchCard(o, msg) {
 }
 
 /* ------------------------------------------------------------- struk */
-function receiptHtml(o, copy) {
+/* Pengaturan nota (dari restaurant_settings) */
+const receiptCfg = () => {
+  const s = state.settings || {};
+  return {
+    paper: s.receipt_paper === "80" ? "80" : "58",
+    font: ["small", "normal", "large"].includes(s.receipt_font_size) ? s.receipt_font_size : "normal",
+    showLogo: s.receipt_show_logo !== false,
+    showAddress: s.receipt_show_address !== false,
+    footer: String(s.receipt_footer_text || "").trim(),
+    name: String(s.name || "Jari Manis").trim() || "Jari Manis",
+    tagline: String(s.tagline || "Coffee & Food").trim(),
+    address: String(s.address || "").trim(),
+    logo: s.logo_path ? supabase.storage.from("menu-images").getPublicUrl(s.logo_path).data.publicUrl : ""
+  };
+};
+
+function receiptHtml(o, copy, cfg) {
   const isKitchen = copy === "kitchen";
-  const items = Array.isArray(o.items) ? o.items : [];
+  // Order dari Realtime/daftar memakai order_items; hasil RPC confirm_order memakai items.
+  const items = Array.isArray(o.items) ? o.items : (Array.isArray(o.order_items) ? o.order_items : []);
   const itemsHtml = items.map(i => `<tr><td>${i.qty}× ${escapeHtml(i.product_name)}</td>${isKitchen ? "" : `<td class="r">${rupiah(i.line_total)}</td>`}</tr>`).join("");
-  return `<div class="r-copy ${isKitchen ? "r-kitchen" : "r-customer"}">
+  const logo = cfg.showLogo ? (cfg.logo ? `<img class="r-logo-img" src="${escapeHtml(cfg.logo)}" alt="">` : `<div class="r-logo">${escapeHtml(cfg.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase())}</div>`) : "";
+  const thanks = isKitchen ? "Mohon siapkan pesanan ini. Terima kasih!" : "Tunjukkan ID ini ke kasir. Terima kasih & selamat menikmati!";
+  return `<div class="r-copy ${isKitchen ? "r-kitchen" : "r-customer"} r-paper-${cfg.paper} r-font-${cfg.font}">
     <div class="r-copy-tag">${isKitchen ? "SALINAN DAPUR" : "SALINAN PELANGGAN"}</div>
-    <div class="r-brand"><div class="r-logo">JM</div><div><strong>Jari Manis</strong><span>Coffee &amp; Food</span></div></div>
+    ${cfg.showLogo || cfg.tagline ? `<div class="r-brand">${logo}<div><strong>${escapeHtml(cfg.name)}</strong>${cfg.tagline ? `<span>${escapeHtml(cfg.tagline)}</span>` : ""}</div></div>` : ""}
+    ${cfg.showAddress && cfg.address ? `<div class="r-address">${escapeHtml(cfg.address)}</div>` : ""}
     <h1>${isKitchen ? "TIKET DAPUR" : "STRUK PESANAN"}</h1>
     <div class="r-code">${escapeHtml(o.order_code)}</div>
     <div class="r-row"><span>Nama</span><b>${escapeHtml(o.customer_name)}</b></div>
@@ -228,7 +248,8 @@ function receiptHtml(o, copy) {
     <table class="r-items"><thead><tr><th>Item</th>${isKitchen ? "" : "<th class=\"r\">Harga</th>"}</tr></thead><tbody>${itemsHtml}</tbody></table>
     ${o.notes ? `<div class="r-notes"><b>CATATAN:</b> ${escapeHtml(o.notes)}</div>` : ""}
     ${isKitchen ? "" : `<div class="r-total"><span>TOTAL</span><b>${rupiah(o.total)}</b></div>`}
-    <p class="r-thanks">${isKitchen ? "Mohon siapkan pesanan ini. Terima kasih!" : "Tunjukkan ID ini ke kasir. Terima kasih &amp; selamat menikmati!"}</p>
+    ${cfg.footer ? `<p class="r-footer">${escapeHtml(cfg.footer)}</p>` : ""}
+    <p class="r-thanks">${thanks}</p>
   </div>`;
 }
 
@@ -245,16 +266,20 @@ function closePreview() {
 function printReceipt(o, mode) {
   const area = $("#print-area");
   if (!area) return;
-  if (mode === "reprint" && !(o.items?.length)) {
+  if (mode === "reprint" && !(o.items?.length || o.order_items?.length)) {
     toast("Data struk tidak lengkap.");
     return;
   }
-  const html = receiptHtml(o, "customer") + receiptHtml(o, "kitchen");
+  const cfg = receiptCfg();
+  const html = receiptHtml(o, "customer", cfg) + receiptHtml(o, "kitchen", cfg);
   area.innerHTML = html;
+  // Ukuran kertas nota (58mm / 80mm) lewat variabel CSS @page.
+  area.style.setProperty("--receipt-paper", cfg.paper + "mm");
   closePreview();
   const preview = document.createElement("div");
   preview.id = "print-preview";
-  preview.innerHTML = `<div class="print-preview-actions"><button type="button" id="pp-print">🖨 Cetak (2 rangkap)</button><small>58mm · pelanggan + dapur</small><button type="button" id="pp-close">Tutup</button></div><div class="print-preview-box">${html}</div>`;
+  preview.style.setProperty("--receipt-paper", cfg.paper + "mm");
+  preview.innerHTML = `<div class="print-preview-actions"><button type="button" id="pp-print">🖨 Cetak (2 rangkap)</button><small>${cfg.paper}mm · pelanggan + dapur</small><button type="button" id="pp-close">Tutup</button></div><div class="print-preview-box">${html}</div>`;
   document.body.appendChild(preview);
   const doPrint = () => {
     const cleanup = () => {
@@ -273,6 +298,11 @@ function printReceipt(o, mode) {
 }
 
 /* --------------------------------------------------------------- init */
+async function loadReceiptSettings() {
+  const { data } = await supabase.from("restaurant_settings").select("*").eq("id", 1).maybeSingle();
+  if (data) state.settings = data;
+}
+
 async function boot() {
   if (!configured || location.pathname.endsWith("login.html")) return;
   const { data: { session } } = await supabase.auth.getSession();
@@ -283,6 +313,10 @@ async function boot() {
 
   subscribeRealtime();
   loadOrders();
+  loadReceiptSettings();
+  // Pengaturan nota (kertas/huruf/logo/alamat/footer) ikut berubah bila diubah di Pengaturan.
+  window.addEventListener("hashchange", () => { if (location.hash === "#orders") loadReceiptSettings(); });
+  document.querySelector('.side-link[data-view="orders"]')?.addEventListener("click", () => loadReceiptSettings());
 
   $("#orders-refresh")?.addEventListener("click", loadOrders);
   $("#order-find-btn")?.addEventListener("click", findOrder);

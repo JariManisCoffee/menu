@@ -79,6 +79,53 @@ function applyHero(settings = {}) {
   });
 }
 
+/* Logo, foto hero, dan foto suasana dari Pengaturan (fallback ke aset bawaan). */
+function settingImageUrl(path) {
+  if (!path) return "";
+  if (/^https?:\/\//i.test(path)) return path;
+  if (!configured) return "";
+  return supabase.storage.from("menu-images").getPublicUrl(path).data.publicUrl;
+}
+
+function applyBranding(settings = {}) {
+  // 1. Logo (header, footer, & favicon)
+  const logo = settingImageUrl(settings.logo_path);
+  document.querySelectorAll(".brand-mark").forEach(mark => {
+    if (!mark.dataset.orig) mark.dataset.orig = mark.innerHTML;
+    if (logo) mark.innerHTML = `<img class="brand-logo" src="${escapeHtml(logo)}" alt="Logo Jari Manis">`;
+    else mark.innerHTML = mark.dataset.orig;
+  });
+  let icon = document.querySelector('link[rel="icon"]');
+  if (!icon) { icon = document.createElement("link"); icon.rel = "icon"; document.head.appendChild(icon); }
+  icon.href = logo || "assets/images/favicon.svg";
+  icon.type = logo ? (logo.toLowerCase().includes(".png") ? "image/png" : "image/jpeg") : "image/svg+xml";
+
+  // 2. Foto hero (bagian kanan hero)
+  const heroArt = document.querySelector(".hero-art");
+  if (heroArt) {
+    const heroImg = settingImageUrl(settings.hero_image_path);
+    if (heroImg) {
+      heroArt.style.backgroundImage = `linear-gradient(0deg,rgba(25,22,17,.08),rgba(25,22,17,.03)),url("${heroImg}")`;
+      heroArt.style.backgroundPosition = "center,center";
+      heroArt.style.backgroundSize = "cover,cover";
+      heroArt.classList.add("has-custom");
+    } else {
+      heroArt.style.backgroundImage = "";
+      heroArt.style.backgroundPosition = "";
+      heroArt.style.backgroundSize = "";
+      heroArt.classList.remove("has-custom");
+    }
+  }
+
+  // 3. Foto section bawah (suasana)
+  const visitImg = document.querySelector(".visit-photo img");
+  if (visitImg) {
+    const visitUrl = settingImageUrl(settings.visit_image_path);
+    if (!visitImg.dataset.orig) visitImg.dataset.orig = visitImg.getAttribute("src") || "";
+    visitImg.src = visitUrl || visitImg.dataset.orig;
+  }
+}
+
 let products = [], categories = [], active = "all";
 let firstRender = true;
 let firstTabs = true;
@@ -189,7 +236,7 @@ async function load() {
   const [p, c, s] = await Promise.all([
     supabase.from("products").select("id,name,description,price,image_path,image_url,is_available,category_id,sort_order").eq("is_published", true).order("sort_order"),
     supabase.from("categories").select("id,name,is_active,sort_order").eq("is_active", true).order("sort_order"),
-    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram,orders_enabled,order_hours_enabled,order_open_time,order_close_time,payment_cash_enabled,payment_qris_enabled,payment_transfer_enabled,qris_image_path,bank_accounts").eq("id", 1).maybeSingle()
+    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram,orders_enabled,order_hours_enabled,order_open_time,order_close_time,payment_timer_minutes,payment_cash_enabled,payment_qris_enabled,payment_transfer_enabled,qris_image_path,bank_accounts,logo_path,hero_image_path,visit_image_path").eq("id", 1).maybeSingle()
   ]);
   if (p.error || c.error) {
     grid.innerHTML = '<div class="empty-state">Menu belum dapat dimuat. Periksa konfigurasi dan kebijakan Supabase.</div>';
@@ -203,6 +250,7 @@ async function load() {
   render();
   updateFab();
   applyHero(s.data || {});
+  applyBranding(s.data || {});
   renderSocial(s.data || {});
   renderAddress(s.data?.address);
   if (s.data?.name) document.title = `${s.data.name} — ${s.data.tagline || "Coffee & Food"}`;

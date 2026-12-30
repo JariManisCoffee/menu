@@ -63,6 +63,8 @@ body.sheet-open{overflow:hidden}
 #co-new{width:100%;margin-bottom:8px}
 #co-close{width:100%}
 .co-note{font-size:10.5px;line-height:1.6;color:var(--muted);margin:8px 0 0;text-align:center}
+.co-note-left{text-align:left;margin-top:6px}
+.co-note-left b{color:var(--ink)}
 .co-note.show{color:var(--red,#b65348)}
 .co-link{border:0;background:none;padding:0;color:var(--gold);font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 

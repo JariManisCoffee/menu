@@ -403,17 +403,24 @@ function ticketLabelText(o) {
 }
 
 function fmtTime(ms) {
-  const total = Math.floor(ms / 1000);
+  const total = Math.max(0, Math.floor(ms / 1000));
   const m = String(Math.floor(total / 60)).padStart(2, "0");
   const s = String(total % 60).padStart(2, "0");
   return `${m}:${s}`;
 }
 
+/** Durasi timer pembayaran (menit) dari Pengaturan. */
+export const paymentTimerMinutes = () => {
+  const n = Number(state.settings?.payment_timer_minutes);
+  return Number.isFinite(n) && n >= 5 ? Math.min(240, Math.round(n)) : 60;
+};
+const timerLabel = () => (paymentTimerMinutes() >= 60 && paymentTimerMinutes() % 60 === 0 ? `${paymentTimerMinutes() / 60} jam` : `${paymentTimerMinutes()} menit`);
+
 function paymentBlock() {
   const o = state.order;
   if (o.status !== "pending" || o.payment_status === "paid") return "";
   if (o.payment_method === "cash") {
-    return `<div class="co-pay-block"><h4>Bayar tunai di kasir</h4><p>Tunjukkan <b>ID ${escapeHtml(o.order_code)}</b> ke kasir, bayar <b>${rupiah(o.total)}</b>, lalu kasir akan mengonfirmasi pesananmu dan mencetak struk.</p></div>`;
+    return `<div class="co-pay-block"><h4>Bayar tunai di kasir</h4><p>Tunjukkan <b>ID ${escapeHtml(o.order_code)}</b> ke kasir, bayar <b>${rupiah(o.total)}</b>, lalu kasir akan mengonfirmasi pesananmu dan mencetak struk.</p><p class="co-note co-note-left">Selesaikan dalam <b>${timerLabel()}</b> sebelum ID kedaluwarsa.</p></div>`;
   }
   const awaiting = o.payment_status === "pending_review";
   const qrisPath = state.settings.qris_image_path;
@@ -425,6 +432,7 @@ function paymentBlock() {
         <label class="co-upload"><input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required><span>📷 Unggah bukti ${o.payment_method === "qris" ? "pembayaran QRIS" : "transfer"}</span></label>
         <button type="submit" class="co-primary">Kirim bukti pembayaran</button>
         <p class="co-note" id="co-proof-error" role="alert"></p>
+        <p class="co-note co-note-left">Bayar &amp; kirim bukti dalam <b>${timerLabel()}</b>.</p>
       </form>`;
   return `<div class="co-pay-block">
     <h4>${o.payment_method === "qris" ? "Scan QRIS" : "Transfer bank"}</h4>
@@ -589,6 +597,7 @@ function closeSheet() {
 
 /* ---------------------------------------------------------------- init */
 let lastTimerRefresh = 0;
+let lastTickAt = 0;
 function tickTimer() {
   const node = q(".co-timer");
   if (!node) return;
@@ -598,6 +607,11 @@ function tickTimer() {
   // Jangan berputar terus saat kedaluwarsa: cukup cek ulang ke server sesekali.
   if (remaining <= 0 && state.order?.status === "pending" && Date.now() - lastTimerRefresh > 20000) {
     lastTimerRefresh = Date.now();
+    refreshOrder(true);
+  }
+  // Timer habis saat panel sedang ditutup → tetap kedaluwarsakan (server juga menolak saat ditutup).
+  if (remaining <= 0 && state.order?.status === "pending" && Date.now() - lastTickAt > 15000) {
+    lastTickAt = Date.now();
     refreshOrder(true);
   }
 }

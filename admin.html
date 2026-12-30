@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Admin — Jari Manis</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/main.css?v=20261230b"><link rel="stylesheet" href="css/admin.css?v=20261230b"><link rel="stylesheet" href="css/cashier.css?v=20261230d"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/main.css?v=20261230e"><link rel="stylesheet" href="css/admin.css?v=20261230b"><link rel="stylesheet" href="css/cashier.css?v=20261230e"></head>
 <body class="admin-body"><aside class="sidebar"><a class="brand" href="./"><span class="brand-mark">JM</span><span><b>Jari Manis</b><small>Coffee &amp; Food</small></span></a><div class="side-label">WORKSPACE</div><nav><a class="side-link active" href="#overview" data-view="overview">◫ <span>Ringkasan</span></a><a class="side-link" href="#products" data-view="products">▦ <span>Menu</span></a><a class="side-link" href="#categories" data-view="categories">◇ <span>Kategori</span></a><a class="side-link" href="#orders" data-view="orders">🧾 <span>Kasir</span><span id="orders-badge" class="side-badge hidden">0</span></a><a class="side-link super-only" href="#admins" data-view="admins">♙ <span>Admin</span></a><a class="side-link" href="#settings" data-view="settings">⚙ <span>Pengaturan</span></a></nav><div class="sidebar-bottom"><a href="./" target="_blank">↗ Lihat website</a><button id="logout-btn" class="logout-button">↪ Keluar</button></div></aside>
 <main class="admin-main"><header class="admin-topbar"><div><span class="eyebrow">JARI MANIS / WORKSPACE</span><h1 id="page-title">Ringkasan</h1></div><div class="admin-user"><span class="avatar">JM</span><span><b id="admin-name">Admin</b><small id="admin-role">Admin</small></span></div></header>
 <section id="view-overview" class="admin-view"><div class="welcome-panel"><div><span class="eyebrow">MENU MANAGEMENT</span><h2>Selamat datang di<br><em>Jari Manis.</em></h2><p>Kelola tampilan menu agar pelanggan selalu mendapat informasi terbaru.</p></div><div class="welcome-mark">JM<span>✳</span></div></div><div class="stats-grid"><article class="stat-card"><span>Total menu</span><b id="stat-products">0</b><small>Item terdaftar</small></article><article class="stat-card"><span>Kategori</span><b id="stat-categories">0</b><small>Kategori aktif</small></article><article class="stat-card"><span>Tersedia</span><b id="stat-available">0</b><small>Siap ditampilkan</small></article><article class="stat-card"><span>Sold out</span><b id="stat-soldout">0</b><small>Menu tidak tersedia</small></article></div><div class="panel"><div class="panel-heading"><div><span class="eyebrow">QUICK ACCESS</span><h3>Kelola menu</h3></div><button class="button button-primary" data-go="products">Buka manajemen menu →</button></div><p class="muted">Perubahan yang disimpan akan diperbarui pada website customer.</p></div></section>
@@ -40,6 +40,33 @@
 <label><span><input id="setting-pay-transfer" type="checkbox"> Transfer bank</span></label>
 <label>Gambar QRIS<input id="setting-qris-image" type="file" accept="image/png,image/jpeg,image/webp"><small id="setting-qris-status" class="muted"></small></label>
 <label>Rekening transfer (satu per baris, contoh: BCA 1234567890 a.n. Jari Manis)<textarea id="setting-bank-accounts" rows="2" placeholder="BCA 1234567890 a.n. Jari Manis"></textarea></label>
+<label>Durasi aktif timer pembayaran (menit)<input id="setting-payment-timer" type="number" min="5" max="240" step="1" value="60" inputmode="numeric"><small class="muted">Waktu yang dimiliki pelanggan untuk menyelesaikan pembayaran &amp; konfirmasi sebelum ID unik kedaluwarsa. 5–240 menit.</small></label>
+</div>
+<div class="settings-group">
+<span class="settings-group-title">Logo &amp; Foto</span>
+<div class="settings-media">
+<label class="settings-media-item"><span class="settings-media-label">Logo</span><input id="setting-logo-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted" id="setting-logo-status"></small></label>
+<img class="settings-media-preview" id="setting-logo-preview" alt="Pratinjau logo">
+</div>
+<div class="settings-media">
+<label class="settings-media-item"><span class="settings-media-label">Foto hero (halaman utama)</span><input id="setting-hero-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted" id="setting-hero-status"></small></label>
+<img class="settings-media-preview" id="setting-hero-preview" alt="Pratinjau foto hero">
+</div>
+<div class="settings-media">
+<label class="settings-media-item"><span class="settings-media-label">Foto section bawah (suasana)</span><input id="setting-visit-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted" id="setting-visit-status"></small></label>
+<img class="settings-media-preview" id="setting-visit-preview" alt="Pratinjau foto suasana">
+</div>
+</div>
+<div class="settings-group">
+<span class="settings-group-title">Nota / Struk</span>
+<div class="settings-hours-row">
+<label>Ukuran kertas<select id="setting-receipt-paper"><option value="58">58 mm (thermal kecil)</option><option value="80">80 mm (thermal besar)</option></select></label>
+<label>Ukuran huruf<select id="setting-receipt-font"><option value="small">Kecil</option><option value="normal">Normal</option><option value="large">Besar</option></select></label>
+</div>
+<label><span><input id="setting-receipt-logo" type="checkbox"> Tampilkan logo di nota</span></label>
+<label><span><input id="setting-receipt-address" type="checkbox"> Tampilkan alamat di nota</span></label>
+<label>Teks kaki nota (opsional)<input id="setting-receipt-footer" maxlength="120" placeholder="Terima kasih sudah berkunjung!"></label>
+<small class="muted">Tampilan nota berlaku untuk salinan pelanggan &amp; tiket dapur yang dicetak dari halaman Kasir.</small>
 </div>
 <button class="button button-primary" type="submit">Simpan pengaturan</button>
 <p id="settings-message" class="form-message"></p>
@@ -47,4 +74,4 @@
 </main>
 <div id="print-area" aria-hidden="true"></div>
 <div id="modal-root"></div><div id="toast-root" class="toast-root" aria-live="polite"></div>
-<script type="module" src="js/admin/app.js?v=20261230d"></script><script type="module" src="js/admin/cashier.js?v=20261230d"></script></body></html>
+<script type="module" src="js/admin/app.js?v=20261230e"></script><script type="module" src="js/admin/cashier.js?v=20261230e"></script></body></html>

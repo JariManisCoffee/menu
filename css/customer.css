@@ -36,13 +36,21 @@
 .menu-info h3{font-size:16px;line-height:1.28;margin:0 0 5px;overflow-wrap:anywhere}
 .menu-info p{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 12px;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .menu-price{display:inline-block;font-size:18px;font-weight:800;color:var(--gold);letter-spacing:-.2px;line-height:1.2;transform-origin:left center}
-.visit-strip{text-align:center;padding:72px 20px;background:#eee8dc}
-.visit-strip h2{font-size:42px;line-height:1.2;margin:14px 0}
-.visit-strip p{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:20px 0 0}
+.visit-strip{padding:78px 8%;background:#eee8dc}
+.visit-inner{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:clamp(32px,5vw,68px);align-items:center;justify-content:center}
+.visit-photo{position:relative;overflow:hidden;aspect-ratio:3/4;border-radius:200px 200px 20px 20px;background:#ddd4c4;box-shadow:0 24px 60px rgba(48,39,25,.16)}
+.visit-photo img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;will-change:transform}
+.visit-copy .eyebrow{display:block}
+.visit-copy h2{font-size:clamp(34px,4vw,50px);line-height:1.16;margin:14px 0 18px}
+.visit-copy p{font-size:13px;line-height:1.85;color:var(--muted);max-width:430px;margin:0 0 24px}
+.visit-meta{display:inline-flex;align-items:center;gap:10px;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.visit-meta::before{content:"";width:28px;height:1px;background:var(--gold)}
 .menu-message{font-size:11px;color:var(--muted);text-align:center}
 @media(max-width:900px){
   .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}
   .hero{padding-left:7%;padding-right:7%}
+  .visit-strip{padding:64px 6%}
+  .visit-inner{grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:36px}
 }
 @media(max-width:700px){
   .site-header{height:66px;padding:0 5%}
@@ -66,8 +74,13 @@
   .menu-info p{font-size:9.5px;line-height:1.5;margin-bottom:8px}
   .menu-price{font-size:15.5px}
   .sold-label{left:7px;top:7px;padding:4px 7px;font-size:7px}
-  .visit-strip{padding:50px 15px}
-  .visit-strip h2{font-size:32px}
+  .visit-strip{padding:48px 6% 54px}
+  .visit-inner{grid-template-columns:1fr;gap:30px}
+  .visit-photo{max-width:300px;width:100%;margin:0 auto;border-radius:150px 150px 16px 16px}
+  .visit-copy{text-align:center}
+  .visit-copy h2{font-size:32px;margin:10px 0 14px}
+  .visit-copy p{margin:0 auto 18px}
+  .visit-meta{justify-content:center}
 }
 @media(max-width:360px){
   .menu-grid{gap:10px 8px}

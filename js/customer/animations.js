@@ -58,6 +58,15 @@ export async function initSiteAnimations() {
       delay: Number(el.dataset.revealDelay || 0)
     });
   }, { amount: 0.15 });
+
+  // Slow zoom-out on the ambience photo when it scrolls into view (Motion).
+  const photo = document.querySelector(".visit-photo img");
+  if (photo) {
+    photo.style.transform = "scale(1.08)";
+    inView(photo, (el) => {
+      animate(el, { scale: [1.08, 1] }, { duration: 1.25 });
+    }, { amount: 0.2 });
+  }
 }
 
 function bindCardHover(cards, gsap) {

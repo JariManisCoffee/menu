@@ -1,6 +1,7 @@
 // Jari Manis — Kasir: konfirmasi pesanan, lihat bukti, cetak struk 2 rangkap (customer + kitchen).
 import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml, toast } from "../shared/utils.js";
+import { initReport, openReportPanel, closeReportPanel } from "./report.js";
 
 const $ = s => document.querySelector(s);
 
@@ -103,6 +104,7 @@ function tickTimers() {
 }
 
 async function loadOrders() {
+  if (state.tab === "report") return; // tab rekap punya pemuatan sendiri
   const { data, error } = await supabase
     .from("orders")
     .select("*,order_items(*)")
@@ -324,8 +326,11 @@ async function boot() {
   document.querySelectorAll(".cashier-tab").forEach(t => t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll(".cashier-tab").forEach(x => x.classList.toggle("active", x === t));
-    renderList();
+    const isReport = state.tab === "report";
+    $("#orders-list")?.classList.toggle("hidden", isReport);
+    if (isReport) openReportPanel(); else { closeReportPanel(); renderList(); }
   });
+  initReport();
   // muat ulang ketika membuka menu Kasir
   window.addEventListener("hashchange", () => { if (location.hash === "#orders") loadOrders(); });
   document.querySelector('.side-link[data-view="orders"]')?.addEventListener("click", () => loadOrders());

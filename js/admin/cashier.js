@@ -65,7 +65,7 @@ function orderCard(o, expanded = false) {
     ${o.confirmed_at ? `<p class="oc-foot">Dikonfirmasi ${fmtDateTime(o.confirmed_at)}</p>` : ""}
     <footer class="oc-actions">
       ${o.status === "pending" ? `<button type="button" class="button button-primary" data-confirm="${o.id}">✓ Konfirmasi &amp; cetak struk</button><button type="button" class="action-button" data-cancel="${o.id}">Batalkan</button>` : ""}
-      ${o.status === "confirmed" ? `<button type="button" class="button button-light" data-complete="${o.id}">Selesai</button><button type="button" class="action-button" data-reprint="${o.id}">Cetak ulang</button><button type="button" class="action-button" data-cancel="${o.id}">Batalkan</button>` : ""}
+      ${o.status === "confirmed" ? `<button type="button" class="button button-light" data-complete="${o.id}">Selesai</button><button type="button" class="action-button" data-reprint="${o.id}">Cetak ulang</button>` : ""}
       ${["completed", "expired", "cancelled"].includes(o.status) ? `<button type="button" class="action-button" data-reprint="${o.id}">${o.status === "completed" ? "Cetak ulang struk" : "Lihat detail"}</button>` : ""}
     </footer>
   </article>`;

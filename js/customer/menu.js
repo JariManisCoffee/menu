@@ -90,12 +90,38 @@ const demoProducts = [
   { id: "d4", name: "Pancake Berry", description: "Pancake lembut dengan buah segar.", price: 35000, is_available: true, image_path: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=700&q=80", category_id: "c2" }
 ];
 
+function cardHtml(p) {
+  return `<article class="menu-card ${p.is_available ? "" : "sold"}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div></article>`;
+}
+
+function groupHeadingHtml(name, count) {
+  return `<div class="menu-group-heading" role="heading" aria-level="3"><span class="menu-group-title">${escapeHtml(name)}</span><span class="menu-group-count">${count} menu</span></div>`;
+}
+
 function render() {
   const term = search.value.trim().toLowerCase();
   const filtered = products.filter(p => (active === "all" || p.category_id === active) && (`${p.name} ${p.description || ""}`).toLowerCase().includes(term));
-  grid.innerHTML = filtered.length
-    ? filtered.map(p => `<article class="menu-card ${p.is_available ? "" : "sold"}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div></article>`).join("")
-    : '<div class="empty-state">Menu tidak ditemukan.</div>';
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state">Menu tidak ditemukan.</div>';
+  } else if (active === "all") {
+    // Tab "Semua": tetap tampil berkelompok per kategori, mengikuti urutan kategori.
+    const activeCategories = categories.filter(c => c.is_active);
+    const byCategory = new Map();
+    filtered.forEach(p => {
+      const key = p.category_id || "__other";
+      if (!byCategory.has(key)) byCategory.set(key, []);
+      byCategory.get(key).push(p);
+    });
+    const known = new Set(activeCategories.map(c => c.id));
+    const groups = activeCategories
+      .map(c => ({ name: c.name, items: byCategory.get(c.id) || [] }))
+      .filter(g => g.items.length);
+    const others = filtered.filter(p => !known.has(p.category_id));
+    if (others.length) groups.push({ name: "Lainnya", items: others });
+    grid.innerHTML = groups.map(g => groupHeadingHtml(g.name, g.items.length) + g.items.map(cardHtml).join("")).join("");
+  } else {
+    grid.innerHTML = filtered.map(cardHtml).join("");
+  }
   animateMenuCards(grid, { intro: firstRender && Boolean(filtered.length) });
   firstRender = false;
 }

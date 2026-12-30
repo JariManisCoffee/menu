@@ -107,13 +107,20 @@ export async function animateMenuCards(container, { intro = false } = {}) {
   }
 
   if (!gsap) return;
+  const headings = [...container.querySelectorAll(".menu-group-heading")];
+  if (headings.length) {
+    gsap.fromTo(headings,
+      { opacity: 0, y: 10 },
+      { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", stagger: 0.04, clearProps: "transform,opacity" }
+    );
+  }
   gsap.fromTo(cards,
     { opacity: 0, y: intro ? 26 : 12, scale: intro ? 0.96 : 1 },
     {
       opacity: 1, y: 0, scale: 1,
       duration: intro ? 0.55 : 0.3,
       ease: intro ? "power3.out" : "power2.out",
-      stagger: intro ? 0.055 : 0.02,
+      stagger: intro ? (headings.length ? 0.035 : 0.055) : 0.02,
       clearProps: "transform,opacity",
       onComplete: () => bindCardHover(cards, gsap)
     }

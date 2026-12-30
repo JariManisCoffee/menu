@@ -24,6 +24,11 @@
 .category-chip:active{transform:scale(.95)}
 .category-chip.active,.category-chip:hover{background:var(--ink);color:white;border-color:var(--ink)}
 .menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;align-items:stretch}
+.menu-group-heading{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:14px 0 -8px;min-width:0}
+.menu-group-heading:first-child{margin-top:0}
+.menu-group-title{font-family:"Playfair Display",serif;font-size:24px;font-weight:600;line-height:1.15;color:var(--ink);white-space:nowrap}
+.menu-group-heading::after{content:"";order:1;flex:1;height:1px;min-width:12px;background:var(--line)}
+.menu-group-count{order:2;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
 .menu-card{min-width:0;display:flex;flex-direction:column;background:var(--white);border:1px solid rgba(60,50,35,.08);border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(48,39,25,.05);will-change:transform}
 .menu-photo-wrap{position:relative;overflow:hidden;background:#eee8dc;aspect-ratio:4/3}
 .menu-photo{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.22,1,.36,1)}
@@ -46,6 +51,7 @@
 .menu-message{font-size:11px;color:var(--muted);text-align:center}
 @media(max-width:900px){
   .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px}
+  .menu-group-heading{margin:12px 0 -6px}
   .hero{padding-left:7%;padding-right:7%}
   .visit-strip{padding:64px 6%}
   .visit-inner{grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:36px}
@@ -64,6 +70,9 @@
   .category-tabs{gap:6px}
   .category-chip{padding:8px 13px}
   .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+  .menu-group-heading{gap:8px;margin:8px 0 -2px}
+  .menu-group-title{font-size:19px}
+  .menu-group-count{font-size:8px;letter-spacing:1.1px}
   .menu-card{border-radius:12px;box-shadow:0 6px 16px rgba(48,39,25,.05)}
   .menu-photo-wrap{aspect-ratio:4/3}
   .menu-info{padding:9px 10px 11px}

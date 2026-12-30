@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s);
 const WITA_MS = 8 * 3600 * 1000;
 const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-const rupiahPlain = n => `Rp ${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0))}`;
+const rupiahPlain = n => `Rp ${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(Math.round(Number(n) || 0) || 0)}`; // hindari "-0"
 const numFmt = n => new Intl.NumberFormat("id-ID").format(Number(n) || 0);
 
 /* ---------------------------------------------------- tanggal (WITA) */

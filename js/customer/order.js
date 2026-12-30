@@ -284,7 +284,10 @@ function renderPanel() {
       <label class="co-field">Catatan (opsional)<textarea name="notes" maxlength="300" rows="2" placeholder="Contoh: tanpa sambal, es sedikit"></textarea></label>
       <fieldset class="co-field"><legend>Pembayaran</legend>
         <div class="co-pay-options">${methods.map(([v, t, d]) => `<label class="co-pay"><input type="radio" name="payment_method" value="${v}" ${methods.length === 1 ? "checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("") || '<p class="co-note">Belum ada metode pembayaran yang aktif. Silakan bayar di kasir.</p>'}</div>
-        ${banks.length ? `<div class="co-banks"><span>Rekening:</span>${banks.map(b => `<code>${escapeHtml(b)}</code>`).join("")}</div>` : ""}
+        <div class="co-rek-box hidden" id="co-rek-box">
+          <span class="co-rek-title">Transfer ke rekening berikut, lalu unggah bukti pembayaran</span>
+          ${banks.length ? `<ul class="co-rek">${banks.map(b => bankRowHtml(b)).join("")}</ul>` : '<p class="co-note co-note-left">Rekening tujuan tersedia dari kasir kami.</p>'}
+        </div>
       </fieldset>
       <div class="co-total"><span>Total</span><b>${rupiah(cartTotal())}</b></div>
       <button type="submit" class="co-primary" ${methods.length ? "" : "disabled"}>Buat pesanan</button>
@@ -295,6 +298,14 @@ function renderPanel() {
       q("#co-table-field").classList.toggle("hidden", !dine);
       q('#co-form [name="table_number"]').required = dine;
     });
+    // Rekening hanya tampil bila pelanggan memilih "Transfer Bank".
+    const syncRekening = () => {
+      const method = ui.body.querySelector('input[name="payment_method"]:checked')?.value || "";
+      q("#co-rek-box")?.classList.toggle("hidden", method !== "bank_transfer");
+    };
+    ui.body.querySelectorAll('input[name="payment_method"]').forEach(r => r.onchange = syncRekening);
+    syncRekening();
+    bindBankCopy(ui.body);
     const form = q("#co-form");
     form.onsubmit = e => {
       e.preventDefault();
@@ -416,6 +427,69 @@ export const paymentTimerMinutes = () => {
 };
 const timerLabel = () => (paymentTimerMinutes() >= 60 && paymentTimerMinutes() % 60 === 0 ? `${paymentTimerMinutes() / 60} jam` : `${paymentTimerMinutes()} menit`);
 
+/* --------------------------------------------- rekening transfer */
+// Satu baris rekening: "BCA 1234567890 a.n. Jari Manis" → bank, nomor, atas nama.
+function parseBank(line) {
+  const raw = String(line || "").trim();
+  // "BCA 1234567890 a.n. Jari Manis" | "BRI 0987654321" | "a.n. Bank Mandiri 1122334455" | "Bank Mandiri 1122334455 (Jari Manis)"
+  const m = /^(.*?)\s*(\d[\d\s.-]{4,}\d)\s*(.*)$/.exec(raw);
+  if (!m) return { raw, bank: "", number: "", holder: "" };
+  const holderRe = /^(?:a\.?\s*n\.?\s*|atas\s+nama\s+)/i;
+  let bank = m[1].trim();
+  let holder = (m[3] || "").trim();
+  const atStart = holderRe.exec(bank);
+  if (atStart) { holder = bank.slice(atStart[0].length).trim(); bank = ""; }
+  else if (holderRe.test(holder)) holder = holder.replace(holderRe, "").trim();
+  else holder = holder.replace(/^[()]+|[()]+$/g, "").trim();
+  if (!bank) bank = "Rekening";
+  return { raw, bank, number: m[2].replace(/\D/g, ""), holder };
+}
+function bankRowHtml(line) {
+  const b = parseBank(line);
+  if (!b.number) return `<li class="co-rek-row"><span class="co-rek-info"><span class="co-rek-bank">${escapeHtml(b.raw)}</span></span></li>`;
+  const grouped = b.number.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
+  const holderText = b.holder ? `${/^a\.?n\.?/i.test(b.holder) ? "" : "a.n. "}${b.holder}` : "";
+  return `<li class="co-rek-row">
+    <span class="co-rek-info">
+      <span class="co-rek-bank">${escapeHtml(b.bank || "Rekening")}</span>
+      <b class="co-rek-num">${escapeHtml(grouped)}</b>
+      ${holderText ? `<small class="co-rek-holder">${escapeHtml(holderText)}</small>` : ""}
+    </span>
+    <button type="button" class="co-rek-copy" data-copy="${escapeHtml(b.number)}" aria-label="Salin nomor rekening ${escapeHtml(b.bank || "")}">Salin</button>
+  </li>`;
+}
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* lanjut ke fallback */ }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-1000px;left:-1000px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+/** Pasang aksi tombol "Salin" pada semua [data-copy] di dalam container. */
+function bindBankCopy(root) {
+  if (!root) return;
+  root.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.onclick = async () => {
+      const ok = await copyText(btn.dataset.copy);
+      const old = btn.dataset.label || btn.textContent;
+      btn.dataset.label = old;
+      btn.textContent = ok ? "Tersalin ✓" : "Gagal menyalin";
+      btn.classList.toggle("copied", ok);
+      toastLine(ok ? `Nomor rekening ${btn.dataset.copy} disalin` : "Gagal menyalin nomor rekening");
+      setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1800);
+    };
+  });
+}
+
 function paymentBlock() {
   const o = state.order;
   if (o.status !== "pending" || o.payment_status === "paid") return "";
@@ -436,7 +510,7 @@ function paymentBlock() {
       </form>`;
   return `<div class="co-pay-block">
     <h4>${o.payment_method === "qris" ? "Scan QRIS" : "Transfer bank"}</h4>
-    ${o.payment_method === "qris" ? (qrisSrc ? `<img class="co-qris" src="${escapeHtml(qrisSrc)}" alt="QRIS Jari Manis">` : `<p>Minta QRIS kepada kasir kami, lalu unggah bukti pembayarannya.</p>`) : (banks.length ? `<ul class="co-rek">${banks.map(b => `<li><code>${escapeHtml(b)}</code><button type="button" data-copy="${escapeHtml(b.replace(/\D/g, ""))}">Salin</button></li>`).join("")}</ul>` : "<p>Rekening tujuan tersedia dari kasir kami.</p>")}
+    ${o.payment_method === "qris" ? (qrisSrc ? `<img class="co-qris" src="${escapeHtml(qrisSrc)}" alt="QRIS Jari Manis">` : `<p>Minta QRIS kepada kasir kami, lalu unggah bukti pembayarannya.</p>`) : (banks.length ? `<ul class="co-rek">${banks.map(b => bankRowHtml(b)).join("")}</ul>` : "<p>Rekening tujuan tersedia dari kasir kami.</p>")}
     <p class="co-pay-amount">Nominal: <b>${rupiah(o.total)}</b></p>
     ${proofHtml}
   </div>`;
@@ -464,9 +538,7 @@ function renderOrderView() {
     const f2 = q("#co-proof-form");
     if (f2) f2.onsubmit = ev => { ev.preventDefault(); uploadProof(); };
   };
-  ui.body.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Tersalin"; } catch { /* ignore */ }
-  });
+  bindBankCopy(ui.body);
   q("#co-new") && (q("#co-new").onclick = () => {
     clearOrder();
     state.view = "cart";

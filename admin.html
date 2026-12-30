@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Admin — Jari Manis</title>
 <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/main.css?v=20261230b"><link rel="stylesheet" href="css/admin.css?v=20261230b"><link rel="stylesheet" href="css/cashier.css?v=20261230c"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/main.css?v=20261230b"><link rel="stylesheet" href="css/admin.css?v=20261230b"><link rel="stylesheet" href="css/cashier.css?v=20261230d"></head>
 <body class="admin-body"><aside class="sidebar"><a class="brand" href="./"><span class="brand-mark">JM</span><span><b>Jari Manis</b><small>Coffee &amp; Food</small></span></a><div class="side-label">WORKSPACE</div><nav><a class="side-link active" href="#overview" data-view="overview">◫ <span>Ringkasan</span></a><a class="side-link" href="#products" data-view="products">▦ <span>Menu</span></a><a class="side-link" href="#categories" data-view="categories">◇ <span>Kategori</span></a><a class="side-link" href="#orders" data-view="orders">🧾 <span>Kasir</span><span id="orders-badge" class="side-badge hidden">0</span></a><a class="side-link super-only" href="#admins" data-view="admins">♙ <span>Admin</span></a><a class="side-link" href="#settings" data-view="settings">⚙ <span>Pengaturan</span></a></nav><div class="sidebar-bottom"><a href="./" target="_blank">↗ Lihat website</a><button id="logout-btn" class="logout-button">↪ Keluar</button></div></aside>
 <main class="admin-main"><header class="admin-topbar"><div><span class="eyebrow">JARI MANIS / WORKSPACE</span><h1 id="page-title">Ringkasan</h1></div><div class="admin-user"><span class="avatar">JM</span><span><b id="admin-name">Admin</b><small id="admin-role">Admin</small></span></div></header>
 <section id="view-overview" class="admin-view"><div class="welcome-panel"><div><span class="eyebrow">MENU MANAGEMENT</span><h2>Selamat datang di<br><em>Jari Manis.</em></h2><p>Kelola tampilan menu agar pelanggan selalu mendapat informasi terbaru.</p></div><div class="welcome-mark">JM<span>✳</span></div></div><div class="stats-grid"><article class="stat-card"><span>Total menu</span><b id="stat-products">0</b><small>Item terdaftar</small></article><article class="stat-card"><span>Kategori</span><b id="stat-categories">0</b><small>Kategori aktif</small></article><article class="stat-card"><span>Tersedia</span><b id="stat-available">0</b><small>Siap ditampilkan</small></article><article class="stat-card"><span>Sold out</span><b id="stat-soldout">0</b><small>Menu tidak tersedia</small></article></div><div class="panel"><div class="panel-heading"><div><span class="eyebrow">QUICK ACCESS</span><h3>Kelola menu</h3></div><button class="button button-primary" data-go="products">Buka manajemen menu →</button></div><p class="muted">Perubahan yang disimpan akan diperbarui pada website customer.</p></div></section>
@@ -30,6 +30,11 @@
 <div class="settings-group">
 <span class="settings-group-title">Pesanan &amp; Pembayaran</span>
 <label><span><input id="setting-orders-enabled" type="checkbox"> Aktifkan pesanan online customer</span></label>
+<div class="settings-hours">
+<label><span><input id="setting-hours-enabled" type="checkbox"> Batasi jam pesanan (tutup otomatis di luar jam)</span></label>
+<div class="settings-hours-row"><label>Jam buka pesanan<input id="setting-order-open" type="time" step="60"></label><label>Jam tutup pesanan<input id="setting-order-close" type="time" step="60"></label></div>
+<small class="muted" id="setting-hours-hint">Waktu Indonesia Tengah (WITA). Di luar jam ini pelanggan tidak bisa membuat pesanan baru dan melihat keterangan "Close order".</small>
+</div>
 <label><span><input id="setting-pay-cash" type="checkbox"> Tunai (dibayar di kasir)</span></label>
 <label><span><input id="setting-pay-qris" type="checkbox"> QRIS</span></label>
 <label><span><input id="setting-pay-transfer" type="checkbox"> Transfer bank</span></label>
@@ -42,4 +47,4 @@
 </main>
 <div id="print-area" aria-hidden="true"></div>
 <div id="modal-root"></div><div id="toast-root" class="toast-root" aria-live="polite"></div>
-<script type="module" src="js/admin/app.js?v=20261230c"></script><script type="module" src="js/admin/cashier.js?v=20261230c"></script></body></html>
+<script type="module" src="js/admin/app.js?v=20261230d"></script><script type="module" src="js/admin/cashier.js?v=20261230d"></script></body></html>

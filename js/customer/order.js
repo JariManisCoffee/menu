@@ -25,7 +25,8 @@ const state = {
   submitting: false,
   refreshing: false,
   proofPath: null,
-  onVisible: null
+  onVisible: null,
+  forceClosed: false
 };
 
 const ui = {
@@ -65,14 +66,49 @@ const cartQty = id => state.cart.find(i => i.id === id)?.qty || 0;
 const paymentLabel = m => ({ qris: "QRIS", bank_transfer: "Transfer Bank", cash: "Tunai (bayar di kasir)" }[m] || m);
 const serviceLabel = s => (s === "take_away" ? "Take away" : "Dine-in");
 const fmtDateTime = v => v ? new Date(v).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
-function envelopePath(slug) {
-  const base = String(slug || "").replace(/^.*\//, "").replace(/\.(jpe?g|png|webp)$/i, "");
-  return `qr/${base}.svg`;
+
+/* ------------------------------------------------------- jam buka order */
+// Semua jam disimpan & dibandingkan dalam WITA (UTC+8, tanpa DST).
+const WITA_OFFSET_MS = 8 * 3600 * 1000;
+const TIME_RE = /^(\d{1,2}):(\d{2})/;
+function toMinutes(value) {
+  const m = TIME_RE.exec(String(value || ""));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
+function nowWitaMinutes(date = new Date()) {
+  const w = new Date(date.getTime() + WITA_OFFSET_MS);
+  return w.getUTCHours() * 60 + w.getUTCMinutes();
+}
+const fmtClock = mins => `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}.${String(mins % 60).padStart(2, "0")}`;
+
+/** Status jam pesanan saat ini berdasarkan Pengaturan. */
+export function orderHours() {
+  const s = state.settings || {};
+  const enabled = Boolean(s.order_hours_enabled);
+  const openM = toMinutes(s.order_open_time || "08:00");
+  const closeM = toMinutes(s.order_close_time || "22:00");
+  const nowM = nowWitaMinutes();
+  let open = true;
+  if (enabled && openM !== null && closeM !== null) {
+    open = openM <= closeM ? (nowM >= openM && nowM < closeM) : (nowM >= openM || nowM < closeM); // dukung jam lewat tengah malam
+  }
+  if (state.forceClosed) open = false;
+  let message = "";
+  if (!state.settings.orders_enabled) message = "Pesanan online sedang tidak aktif. Silakan pesan langsung ke kasir.";
+  else if (!open) message = `Close order - pesanan online tutup. Buka lagi pukul ${fmtClock(openM)} WITA.`;
+  return { enabled, open: open && Boolean(state.settings.orders_enabled), message, openM, closeM, nowM };
+}
+export const canOrder = () => orderHours().open;
 
 /* ------------------------------------------------------------ cart API */
 export function addToCart(product) {
   if (!product?.id) return;
+  if (!canOrder()) {
+    toastLine(orderHours().message);
+    // Pemilik keranjang lama tetap bisa melihat keranjangnya (tidak bisa checkout).
+    if (countItems()) openSheet("cart");
+    return;
+  }
   const found = state.cart.find(i => i.id === product.id);
   if (found) found.qty = Math.min(99, Number(found.qty) + 1);
   else state.cart.push({ id: product.id, name: product.name, price: Number(product.price) || 0, qty: 1, image: product.image || "" });
@@ -92,6 +128,7 @@ export function setProducts(list) {
 
 export function setSettings(settings) {
   state.settings = settings || {};
+  state.forceClosed = false;
   window.JM_ORDER_ENABLED = Boolean(state.settings.orders_enabled);
   updateFab();
 }
@@ -138,8 +175,10 @@ function bumpFab() {
 
 export function updateFab() {
   if (!ui.fab) return;
-  const enabled = Boolean(state.settings.orders_enabled);
-  ui.fab.classList.toggle("hidden", !enabled && !countItems());
+  const hours = orderHours();
+  const show = Boolean(state.settings.orders_enabled) || countItems();
+  ui.fab.classList.toggle("hidden", !show);
+  ui.fab.classList.toggle("is-closed", !hours.open);
   renderFab(true);
 }
 
@@ -152,8 +191,10 @@ function renderFab(animate) {
   ui.fab.classList.toggle("has-items", count > 0);
   ui.fabCount.textContent = String(count);
   ui.fabCount.classList.toggle("hidden", count === 0);
-  ui.fab.querySelector("#cart-fab-total").textContent = count ? rupiah(total) : "Pesan sekarang";
+  const closed = !orderHours().open && state.settings.orders_enabled;
+  ui.fab.querySelector("#cart-fab-total").textContent = count ? rupiah(total) : (closed ? "Close order" : "Pesan sekarang");
   ui.fab.querySelector("#cart-fab-label").textContent = count ? `${count} item` : "";
+  ui.fab.setAttribute("aria-label", closed && !count ? "Pesanan online tutup (close order)" : "Buka keranjang pesanan");
   if (badge) {
     badge.textContent = activeOrder ? `ID ${activeOrder}` : "";
     badge.classList.toggle("hidden", !activeOrder || count > 0);
@@ -178,24 +219,33 @@ function itemRow(item, editable = true) {
   </li>`;
 }
 
+function closedNoticeHtml(hours) {
+  const sub = state.settings.orders_enabled
+    ? `Pesanan online tutup. Buka lagi pukul <b>${fmtClock(hours.openM)} WITA</b>.`
+    : "Silakan pesan langsung kepada kasir kami.";
+  return `<div class="co-closed" role="status"><span class="co-closed-icon">⏰</span><b>Close order</b><p>${sub}</p><small>Jam pesanan: ${fmtClock(hours.openM)} – ${fmtClock(hours.closeM)} WITA</small></div>`;
+}
+
 function renderPanel() {
   if (!ui.sheet) return;
-  const enabled = Boolean(state.settings.orders_enabled);
+  const hours = orderHours();
+  const enabled = hours.open;
   ui.heading.textContent = state.view === "cart" ? "Pesananmu" : (state.view === "checkout" ? "Detail pesanan" : "Status pesanan");
   if (state.view === "cart") {
     ui.subheading.textContent = state.cart.length ? `${countItems()} item · ${rupiah(cartTotal())}` : "Keranjang masih kosong";
-    ui.body.innerHTML = state.cart.length
-      ? `<ul class="co-items">${state.cart.map(i => itemRow(i, true)).join("")}</ul>`
-      : `<div class="co-empty"><span>☕</span><p>Belum ada item di keranjang.<br>Tutup panel ini dan pilih menu favoritmu.</p><button type="button" class="co-link" id="go-menu">Lihat menu</button></div>`;
+    ui.body.innerHTML = `${!enabled ? closedNoticeHtml(hours) : ""}${state.cart.length
+      ? `<ul class="co-items ${enabled ? "" : "locked"}">${state.cart.map(i => itemRow(i, true)).join("")}</ul>`
+      : `<div class="co-empty"><span>☕</span><p>${enabled ? "Belum ada item di keranjang.<br>Tutup panel ini dan pilih menu favoritmu." : "Keranjang masih kosong.<br>Pesanan bisa dibuat lagi saat jam buka."}</p><button type="button" class="co-link" id="go-menu">Lihat menu</button></div>`}`;
     ui.footer.innerHTML = state.cart.length
       ? `<div class="co-total"><span>Total</span><b>${rupiah(cartTotal())}</b></div>
-         <button type="button" class="co-primary" id="co-checkout" ${enabled ? "" : "disabled"}>${enabled ? "Lanjut pesan" : "Pesanan online belum aktif"}</button>
-         ${enabled ? "" : '<p class="co-note">Silakan pesan langsung kepada kasir kami.</p>'}`
+         <button type="button" class="co-primary" id="co-checkout" ${enabled ? "" : "disabled"}>${enabled ? "Lanjut pesan" : "Close order — belum bisa pesan"}</button>
+         ${enabled ? "" : '<p class="co-note">Keranjangmu tetap tersimpan. Selesaikan pesanan saat jam buka.</p>'}`
       : "";
     ui.body.querySelectorAll(".co-item").forEach(row => {
       row.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
         const item = state.cart.find(i => i.id === row.dataset.id);
         if (!item) return;
+        if (btn.dataset.act === "plus" && !canOrder()) { toastLine(hours.message); return; }
         item.qty = btn.dataset.act === "plus" ? Math.min(99, item.qty + 1) : item.qty - 1;
         if (item.qty <= 0) state.cart = state.cart.filter(i => i !== item);
         saveCart();
@@ -206,14 +256,16 @@ function renderPanel() {
     const goMenu = q("#go-menu");
     if (goMenu) goMenu.onclick = closeSheet;
     const checkout = q("#co-checkout");
-    if (checkout) checkout.onclick = () => { state.view = "checkout"; renderPanel(); };
+    if (checkout) checkout.onclick = () => { if (!canOrder()) { toastLine(orderHours().message); renderPanel(); return; } state.view = "checkout"; renderPanel(); };
     return;
   }
   if (state.view === "checkout") {
     ui.subheading.textContent = `${countItems()} item · ${rupiah(cartTotal())}`;
     ui.footer.innerHTML = "";
     if (!enabled) {
-      ui.body.innerHTML = `<div class="co-empty"><span>⏳</span><p>Pesanan online belum aktif saat ini.<br>Silakan pesan langsung ke kasir.</p></div>`;
+      ui.body.innerHTML = `${closedNoticeHtml(hours)}<button type="button" class="co-primary" id="co-back-cart">← Kembali ke keranjang</button>`;
+      const back = q("#co-back-cart");
+      if (back) back.onclick = () => { state.view = "cart"; renderPanel(); };
       return;
     }
     const s = state.settings;
@@ -267,6 +319,7 @@ async function submitOrder(payload) {
   if (!payload.name) return showError(errorEl, "Nama pemesan wajib diisi.");
   if (payload.service === "dine_in" && !payload.table) return showError(errorEl, "Nomor meja wajib diisi.");
   if (!payload.payment) return showError(errorEl, "Pilih metode pembayaran.");
+  if (!canOrder()) { showError(errorEl, orderHours().message); renderPanel(); return; }
   state.submitting = true;
   const btn = q(".co-primary");
   if (btn) { btn.disabled = true; btn.textContent = "Membuat pesanan…"; }
@@ -289,7 +342,18 @@ async function submitOrder(payload) {
     startPolling();
     refreshOrder();
   } catch (err) {
-    showError(errorEl, err.message);
+    const msg = String(err.message || "Pesanan gagal dibuat.");
+    if (msg.startsWith("CLOSE_ORDER:")) {
+      // Server menolak karena di luar jam buka → tampilkan keterangan close order.
+      // (Jam di perangkat mungkin berbeda; paksa state jadi tertutup sampai user memuat ulang.)
+      state.forceClosed = true;
+      state.view = "cart";
+      renderPanel();
+      const notice = ui.body.querySelector(".co-closed");
+      if (notice) notice.classList.add("shake");
+      return;
+    }
+    showError(errorEl, msg);
   } finally {
     state.submitting = false;
     if (btn) { btn.disabled = false; }
@@ -557,6 +621,19 @@ export function initOrder() {
     if (state.order?.status !== "pending") return;
     if (state.sheet && !state.sheet.classList.contains("hidden") && state.view === "status") refreshOrder(true);
   }, 5000);
+  // Cek jam buka secara berkala supaya tombol & panel ikut berubah saat jam tutup/buka tiba.
+  let lastOpen = null;
+  setInterval(() => {
+    const open = canOrder();
+    if (lastOpen !== null && open !== lastOpen) {
+      updateFab();
+      if (state.sheet && !state.sheet.classList.contains("hidden") && ["cart", "checkout"].includes(state.view)) renderPanel();
+    }
+    lastOpen = open;
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { updateFab(); }
+  });
 
   // Pulihkan pesanan aktif setelah refresh halaman.
   const id = rememberedOrder();

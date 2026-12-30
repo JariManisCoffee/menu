@@ -1,7 +1,7 @@
 import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml } from "../shared/utils.js";
 import { initSiteAnimations, animateMenuCards, animateChip, animateTabs } from "./animations.js";
-import { addToCart, setProducts, setSettings, initOrder, updateFab } from "./order.js";
+import { addToCart, setProducts, setSettings, initOrder, updateFab, canOrder, orderHours } from "./order.js";
 import { toast } from "../shared/utils.js";
 
 const grid = document.querySelector("#menu-grid");
@@ -95,7 +95,9 @@ const demoProducts = [
 const supportsOrder = () => typeof window.JM_ORDER_ENABLED !== "undefined" && Boolean(window.JM_ORDER_ENABLED);
 
 function cardHtml(p) {
-  return `<article class="menu-card ${p.is_available ? "" : "sold"}" data-product-id="${p.id}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div>${p.is_available && supportsOrder() ? `<button type="button" class="menu-add" data-add="${p.id}" aria-label="Tambah ${escapeHtml(p.name)} ke pesanan" title="Tambah ke pesanan">＋</button>` : ""}</article>`;
+  const orderable = p.is_available && supportsOrder();
+  const closed = orderable && !canOrder();
+  return `<article class="menu-card ${p.is_available ? "" : "sold"}" data-product-id="${p.id}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div>${orderable ? `<button type="button" class="menu-add ${closed ? "is-closed" : ""}" data-add="${p.id}" aria-label="${closed ? "Close order — pesanan online tutup" : `Tambah ${escapeHtml(p.name)} ke pesanan`}" title="${closed ? "Close order" : "Tambah ke pesanan"}">${closed ? "⏰" : "＋"}</button>` : ""}</article>`;
 }
 
 function bindAddButtons() {
@@ -107,6 +109,22 @@ function bindAddButtons() {
       addToCart({ id: p.id, name: p.name, price: Number(p.price) || 0, image: publicImage(p) });
     });
   });
+}
+
+// Spanduk "Close order" di atas grid menu saat di luar jam pesanan.
+function renderOrderStatus() {
+  let banner = document.querySelector("#order-status-banner");
+  const show = supportsOrder() && Boolean(categories.length) && !canOrder();
+  if (!show) { banner?.remove(); return; }
+  const hours = orderHours();
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "order-status-banner";
+    banner.className = "order-status-banner";
+    banner.setAttribute("role", "status");
+    grid.parentNode.insertBefore(banner, grid);
+  }
+  banner.innerHTML = `<span class="osb-icon">⏰</span><div><b>Close order</b><p>${hours.message}</p></div>`;
 }
 
 function groupHeadingHtml(name, count) {
@@ -138,6 +156,7 @@ function render() {
     grid.innerHTML = filtered.map(cardHtml).join("");
   }
   bindAddButtons();
+  renderOrderStatus();
   animateMenuCards(grid, { intro: firstRender && Boolean(filtered.length) });
   firstRender = false;
 }
@@ -170,7 +189,7 @@ async function load() {
   const [p, c, s] = await Promise.all([
     supabase.from("products").select("id,name,description,price,image_path,image_url,is_available,category_id,sort_order").eq("is_published", true).order("sort_order"),
     supabase.from("categories").select("id,name,is_active,sort_order").eq("is_active", true).order("sort_order"),
-    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram,orders_enabled,payment_cash_enabled,payment_qris_enabled,payment_transfer_enabled,qris_image_path,bank_accounts").eq("id", 1).maybeSingle()
+    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram,orders_enabled,order_hours_enabled,order_open_time,order_close_time,payment_cash_enabled,payment_qris_enabled,payment_transfer_enabled,qris_image_path,bank_accounts").eq("id", 1).maybeSingle()
   ]);
   if (p.error || c.error) {
     grid.innerHTML = '<div class="empty-state">Menu belum dapat dimuat. Periksa konfigurasi dan kebijakan Supabase.</div>';
@@ -202,6 +221,23 @@ initSiteAnimations();
 initOrder();
 search.addEventListener("input", render);
 load();
+// Perbarui status jam buka saat jam tutup/buka tiba (tanpa render ulang kartu).
+let lastOrderOpen = null;
+setInterval(() => {
+  if (!products.length) return;
+  const open = canOrder();
+  if (open === lastOrderOpen) return;
+  lastOrderOpen = open;
+  document.querySelectorAll(".menu-add").forEach(btn => {
+    btn.classList.toggle("is-closed", !open);
+    btn.textContent = open ? "＋" : "⏰";
+    btn.title = open ? "Tambah ke pesanan" : "Close order";
+    const name = products.find(p => p.id === btn.dataset.add)?.name || "menu";
+    btn.setAttribute("aria-label", open ? `Tambah ${name} ke pesanan` : "Close order — pesanan online tutup");
+  });
+  renderOrderStatus();
+}, 15000);
+lastOrderOpen = canOrder();
 if (configured) {
   supabase.channel("public-menu-changes")
     .on("postgres_changes", { event: "*", schema: "public", table: "products" }, load)

@@ -43,8 +43,7 @@ export async function initSiteAnimations() {
       .from(".hero h1", { y: 26, opacity: 0, duration: 0.8 }, "-=0.25")
       .from(".hero-copy > p", { y: 16, opacity: 0, duration: 0.55 }, "-=0.45")
       .from(".hero-copy .text-link", { y: 12, opacity: 0, duration: 0.45 }, "-=0.35")
-      .from(".hero-art", { scale: 0.94, opacity: 0, duration: 0.95, ease: "power2.out", clearProps: "transform" }, 0.12)
-      .from(".hero-stamp", { scale: 0, rotate: -50, opacity: 0, duration: 0.65, ease: "back.out(1.8)" }, "-=0.55");
+      .from(".hero-art", { scale: 0.94, opacity: 0, duration: 0.95, ease: "power2.out", clearProps: "transform" }, 0.12);
   }
 
   if (typeof inView !== "function" || !("IntersectionObserver" in window)) return;

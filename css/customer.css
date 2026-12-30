@@ -10,8 +10,6 @@
 .text-link span{color:var(--gold);transition:transform .25s}
 .text-link:hover span{transform:translateY(3px)}
 .hero-art{height:320px;border-radius:48% 48% 8px 8px;background:linear-gradient(0deg,rgba(25,22,17,.08),rgba(25,22,17,.03)),url("https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85") center/cover;box-shadow:var(--shadow)}
-.hero-stamp{position:absolute;right:5%;bottom:38px;background:var(--gold);color:white;width:82px;height:82px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7px;letter-spacing:1px;transform:rotate(12deg)}
-.hero-stamp b{font-size:20px;line-height:1.2}
 .menu-section{padding:55px 8% 85px;background:#fffefa}
 .section-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:28px}
 .section-heading h2{font-size:39px;margin:8px 0 0}
@@ -57,7 +55,6 @@
   .hero{min-height:0;padding:40px 7% 52px;grid-template-columns:1fr;gap:26px}
   .hero h1{font-size:53px}
   .hero-art{height:225px}
-  .hero-stamp{right:7%;bottom:30px;width:68px;height:68px}
   .menu-section{padding:42px 4.5% 56px}
   .section-heading{align-items:start;gap:10px;flex-direction:column;margin-bottom:20px}
   .section-heading h2{font-size:32px}

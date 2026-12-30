@@ -1,6 +1,8 @@
 import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml } from "../shared/utils.js";
 import { initSiteAnimations, animateMenuCards, animateChip, animateTabs } from "./animations.js";
+import { addToCart, setProducts, setSettings, initOrder, updateFab } from "./order.js";
+import { toast } from "../shared/utils.js";
 
 const grid = document.querySelector("#menu-grid");
 const tabs = document.querySelector("#category-tabs");
@@ -90,8 +92,21 @@ const demoProducts = [
   { id: "d4", name: "Pancake Berry", description: "Pancake lembut dengan buah segar.", price: 35000, is_available: true, image_path: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=700&q=80", category_id: "c2" }
 ];
 
+const supportsOrder = () => typeof window.JM_ORDER_ENABLED !== "undefined" && Boolean(window.JM_ORDER_ENABLED);
+
 function cardHtml(p) {
-  return `<article class="menu-card ${p.is_available ? "" : "sold"}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div></article>`;
+  return `<article class="menu-card ${p.is_available ? "" : "sold"}" data-product-id="${p.id}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div>${p.is_available && supportsOrder() ? `<button type="button" class="menu-add" data-add="${p.id}" aria-label="Tambah ${escapeHtml(p.name)} ke pesanan" title="Tambah ke pesanan">＋</button>` : ""}</article>`;
+}
+
+function bindAddButtons() {
+  grid.querySelectorAll("[data-add]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.preventDefault();
+      const p = products.find(x => x.id === btn.dataset.add);
+      if (!p) return;
+      addToCart({ id: p.id, name: p.name, price: Number(p.price) || 0, image: publicImage(p) });
+    });
+  });
 }
 
 function groupHeadingHtml(name, count) {
@@ -122,6 +137,7 @@ function render() {
   } else {
     grid.innerHTML = filtered.map(cardHtml).join("");
   }
+  bindAddButtons();
   animateMenuCards(grid, { intro: firstRender && Boolean(filtered.length) });
   firstRender = false;
 }
@@ -154,7 +170,7 @@ async function load() {
   const [p, c, s] = await Promise.all([
     supabase.from("products").select("id,name,description,price,image_path,image_url,is_available,category_id,sort_order").eq("is_published", true).order("sort_order"),
     supabase.from("categories").select("id,name,is_active,sort_order").eq("is_active", true).order("sort_order"),
-    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram").eq("id", 1).maybeSingle()
+    supabase.from("restaurant_settings").select("name,tagline,description,hero_eyebrow,hero_title,hero_title_accent,address,whatsapp,instagram,orders_enabled,payment_cash_enabled,payment_qris_enabled,payment_transfer_enabled,qris_image_path,bank_accounts").eq("id", 1).maybeSingle()
   ]);
   if (p.error || c.error) {
     grid.innerHTML = '<div class="empty-state">Menu belum dapat dimuat. Periksa konfigurasi dan kebijakan Supabase.</div>';
@@ -162,15 +178,28 @@ async function load() {
   }
   products = p.data || [];
   categories = c.data || [];
+  setSettings(s.data || {});
+  setProducts(products);
   renderTabs();
   render();
+  updateFab();
   applyHero(s.data || {});
   renderSocial(s.data || {});
   renderAddress(s.data?.address);
   if (s.data?.name) document.title = `${s.data.name} — ${s.data.tagline || "Coffee & Food"}`;
+  window.JM_REFRESH_MENU = load;
+  if (searchParams().has("reset-order")) {
+    try { localStorage.removeItem("jm_order_id_v1"); } catch { /* ignore */ }
+    toast("Riwayat pesanan di perangkat ini sudah direset.");
+  }
+}
+
+function searchParams() {
+  try { return new URLSearchParams(location.search); } catch { return new URLSearchParams(); }
 }
 
 initSiteAnimations();
+initOrder();
 search.addEventListener("input", render);
 load();
 if (configured) {

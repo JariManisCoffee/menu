@@ -51,7 +51,7 @@ Agar Super Admin dapat mengundang admin dari dashboard:
 3. Settings > Pages > Deploy from a branch > `main` > `/ (root)`.
 4. Buka URL Pages yang diberikan GitHub.
 
-Catatan: URL halaman admin akan berada di `/login.html`; link customer adalah halaman utama `/`.
+Catatan: URL halaman admin berada di `/login.html` (tidak ditampilkan sebagai tombol di halaman customer; simpan URL ini sebagai bookmark admin); link customer adalah halaman utama `/`.
 
 ## 5. Pengelolaan menu
 - Login admin.

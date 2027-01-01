@@ -5,7 +5,33 @@ import { initReport, openReportPanel, closeReportPanel } from "./report.js";
 
 const $ = s => document.querySelector(s);
 
-const state = { orders: [], tab: "active", channel: null, loaded: false, busy: false, profile: null, settings: {} };
+/* Tanggal kalender WITA (UTC+8) — dipakai untuk mengelompokkan riwayat per hari. */
+const WITA_MS = 8 * 3600 * 1000;
+const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const pad2 = n => String(n).padStart(2, "0");
+const witaDateStr = value => {
+  const w = new Date(new Date(value ?? Date.now()).getTime() + WITA_MS);
+  return `${w.getUTCFullYear()}-${pad2(w.getUTCMonth() + 1)}-${pad2(w.getUTCDate())}`;
+};
+const parseDateStr = s => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const addDaysStr = (s, n) => { const d = parseDateStr(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmtDateLong = s => {
+  const d = parseDateStr(s);
+  return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+const dayTitle = s => {
+  const today = witaDateStr();
+  if (s === today) return "Hari ini";
+  if (s === addDaysStr(today, -1)) return "Kemarin";
+  return fmtDateLong(s);
+};
+const daySubtitle = s => { const long = fmtDateLong(s); return dayTitle(s) === long ? "" : long; };
+
+const state = {
+  orders: [], tab: "active", channel: null, loaded: false, busy: false, profile: null, settings: {},
+  history: { query: "", date: "", openDays: new Set([witaDateStr()]) }
+};
 const paymentLabel = m => ({ qris: "QRIS", bank_transfer: "Transfer", cash: "Tunai" }[m] || m);
 const serviceLabel = s => (s === "take_away" ? "Take away" : "Dine-in");
 const fmtTime = v => v ? new Date(v).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "—";
@@ -71,13 +97,106 @@ function orderCard(o, expanded = false) {
   </article>`;
 }
 
-function renderList() {
-  const root = $("#orders-list");
-  if (!root) return;
-  const list = state.orders.filter(o => state.tab === "active" ? ["pending", "confirmed"].includes(o.status) : !["pending", "confirmed"].includes(o.status));
-  $("#count-active").textContent = String(state.orders.filter(o => ["pending", "confirmed"].includes(o.status)).length);
-  updateBadge();
-  root.innerHTML = list.length ? list.map(o => orderCard(o)).join("") : `<p class="muted cashier-empty">${state.tab === "active" ? "Belum ada pesanan aktif." : "Belum ada riwayat pesanan."}</p>`;
+/* ------------------------------------------------- riwayat per hari */
+const historySource = () => state.orders.filter(o => !["pending", "confirmed"].includes(o.status));
+const historyFiltering = () => Boolean(state.history.query.trim() || state.history.date);
+
+function historyMatches(o) {
+  const q = state.history.query.trim().toLowerCase();
+  if (q) {
+    const name = String(o.customer_name || "").toLowerCase();
+    const code = String(o.order_code || "").toLowerCase();
+    let ok = name.includes(q) || code.includes(q);
+    if (!ok) {
+      // "1", "01", "001", "JM-1" semuanya cocok dengan JM-001
+      const digits = q.replace(/\D/g, "");
+      if (digits) {
+        const codeDigits = code.replace(/\D/g, "");
+        ok = codeDigits === digits || codeDigits === digits.padStart(3, "0");
+      }
+    }
+    if (!ok) return false;
+  }
+  if (state.history.date && witaDateStr(o.created_at) !== state.history.date) return false;
+  return true;
+}
+
+function historyGroups(list) {
+  const map = new Map();
+  for (const o of list) {
+    const d = witaDateStr(o.created_at);
+    if (!map.has(d)) map.set(d, []);
+    map.get(d).push(o);
+  }
+  return [...map.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([date, orders]) => ({ date, orders }));
+}
+
+const historyCompletedTotal = orders => orders
+  .filter(o => o.status === "completed")
+  .reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+
+function historyGroupHtml(g, today) {
+  const open = state.history.openDays.has(g.date);
+  const count = g.orders.length;
+  const total = historyCompletedTotal(g.orders);
+  const sub = daySubtitle(g.date);
+  const emptyText = g.date === today ? "Belum ada riwayat pesanan hari ini." : "Tidak ada riwayat pada tanggal ini.";
+  const body = count
+    ? g.orders.map(o => orderCard(o)).join("")
+    : `<p class="muted hd-empty">${emptyText}</p>`;
+  return `<section class="history-day${open ? " open" : ""}${count ? "" : " is-empty"}" data-day="${g.date}">
+    <button type="button" class="hd-head" data-day-toggle="${g.date}" aria-expanded="${open}" aria-controls="hd-${g.date}">
+      <i class="bi ${open ? "bi-folder2-open" : "bi-folder2"} hd-folder" aria-hidden="true"></i>
+      <span class="hd-title"><b>${escapeHtml(dayTitle(g.date))}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ""}</span>
+      <span class="hd-meta"><span>${count} pesanan</span>${total > 0 ? `<span class="hd-total" title="Total pesanan selesai">${rupiah(total)}</span>` : ""}</span>
+      <i class="bi bi-chevron-down hd-chev" aria-hidden="true"></i>
+    </button>
+    <div class="hd-body orders-grid" id="hd-${g.date}">${body}</div>
+  </section>`;
+}
+
+function historyHtml() {
+  const all = historySource();
+  const filtered = all.filter(historyMatches);
+  const q = state.history.query.trim();
+  const date = state.history.date;
+  const filtering = Boolean(q || date);
+  const today = witaDateStr();
+  const groups = historyGroups(filtered);
+
+  const sumEl = $("#history-summary");
+  if (sumEl) {
+    if (filtering) {
+      const bits = [];
+      if (q) bits.push(`“${q}”`);
+      if (date) bits.push(fmtDateLong(date));
+      sumEl.textContent = `Menampilkan ${filtered.length} dari ${all.length} riwayat untuk ${bits.join(" · ")}.`;
+    } else {
+      sumEl.textContent = "";
+    }
+  }
+
+  if (!groups.length) {
+    if (filtering) {
+      const parts = [];
+      if (q) parts.push(`dengan “${escapeHtml(q)}”`);
+      if (date) parts.push(`pada ${escapeHtml(fmtDateLong(date))}`);
+      return `<p class="muted cashier-empty">Tidak ada riwayat yang cocok ${parts.join(" ")}.</p>`;
+    }
+    // Belum ada riwayat sama sekali: tetap tampilkan folder "Hari ini" yang kosong.
+    groups.push({ date: today, orders: [] });
+  } else if (!filtering) {
+    const idx = groups.findIndex(g => g.date === today);
+    if (idx === -1) groups.unshift({ date: today, orders: [] });
+    else if (idx > 0) groups.unshift(...groups.splice(idx, 1));
+  }
+
+  return groups.map(g => historyGroupHtml(g, today)).join("");
+}
+
+function bindCardActions(root) {
   root.querySelectorAll("[data-confirm]").forEach(b => b.onclick = () => confirmOrder(b.dataset.confirm, b));
   root.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => cancelOrder(b.dataset.cancel, b));
   root.querySelectorAll("[data-complete]").forEach(b => b.onclick = () => completeOrder(b.dataset.complete, b));
@@ -85,8 +204,55 @@ function renderList() {
     const o = state.orders.find(x => x.id === b.dataset.reprint);
     if (o) printReceipt(o, o.status === "confirmed" ? "confirmed" : "reprint");
   });
+}
+
+function bindDayToggles(root) {
+  root.querySelectorAll("[data-day-toggle]").forEach(btn => {
+    btn.onclick = () => {
+      const sec = btn.closest(".history-day");
+      if (!sec) return;
+      const day = btn.dataset.dayToggle;
+      const open = !sec.classList.contains("open");
+      sec.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      const folder = btn.querySelector(".hd-folder");
+      if (folder) folder.className = `bi ${open ? "bi-folder2-open" : "bi-folder2"} hd-folder`;
+      if (open) state.history.openDays.add(day); else state.history.openDays.delete(day);
+    };
+  });
+}
+
+function renderList() {
+  const root = $("#orders-list");
+  if (!root) return;
+  const isHistory = state.tab === "history";
+  $("#history-toolbar")?.classList.toggle("hidden", !isHistory);
+  root.classList.toggle("history-list", isHistory);
+  root.classList.toggle("orders-grid", !isHistory);
+  $("#count-active").textContent = String(state.orders.filter(o => ["pending", "confirmed"].includes(o.status)).length);
+  updateBadge();
+  if (isHistory) {
+    root.innerHTML = historyHtml();
+    bindDayToggles(root);
+  } else {
+    const list = state.orders.filter(o => ["pending", "confirmed"].includes(o.status));
+    root.innerHTML = list.length ? list.map(o => orderCard(o)).join("") : `<p class="muted cashier-empty">Belum ada pesanan aktif.</p>`;
+  }
+  bindCardActions(root);
   tickTimers();
   hydrateProofs();
+}
+
+function onHistoryFilterChange() {
+  state.history.query = $("#history-search")?.value || "";
+  state.history.date = $("#history-date")?.value || "";
+  if (historyFiltering()) {
+    // Buka otomatis folder hari yang punya hasil pencarian.
+    for (const g of historyGroups(historySource().filter(historyMatches))) state.history.openDays.add(g.date);
+  } else {
+    state.history.openDays = new Set([witaDateStr()]);
+  }
+  if (state.tab === "history") renderList();
 }
 
 function updateBadge() {
@@ -323,6 +489,18 @@ async function boot() {
   $("#orders-refresh")?.addEventListener("click", loadOrders);
   $("#order-find-btn")?.addEventListener("click", findOrder);
   $("#order-find")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); findOrder(); } });
+  // Pencarian riwayat: ID/nama + filter tanggal (hari-bulan-tahun).
+  $("#history-search")?.addEventListener("input", onHistoryFilterChange);
+  $("#history-search")?.addEventListener("search", onHistoryFilterChange);
+  $("#history-date")?.addEventListener("change", onHistoryFilterChange);
+  $("#history-reset")?.addEventListener("click", () => {
+    const s = $("#history-search"); if (s) s.value = "";
+    const d = $("#history-date"); if (d) d.value = "";
+    state.history.query = "";
+    state.history.date = "";
+    state.history.openDays = new Set([witaDateStr()]);
+    if (state.tab === "history") renderList();
+  });
   document.querySelectorAll(".cashier-tab").forEach(t => t.onclick = () => {
     state.tab = t.dataset.tab;
     document.querySelectorAll(".cashier-tab").forEach(x => x.classList.toggle("active", x === t));

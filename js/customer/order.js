@@ -348,6 +348,7 @@ async function submitOrder(payload) {
     rememberOrder(state.order.id);
     state.cart = [];
     saveCart();
+    renderFab();
     state.view = "status";
     renderPanel();
     startPolling();

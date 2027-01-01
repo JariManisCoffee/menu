@@ -1,7 +1,7 @@
 import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml } from "../shared/utils.js";
 import { initSiteAnimations, animateMenuCards, animateChip, animateTabs } from "./animations.js";
-import { addToCart, setProducts, setSettings, initOrder, updateFab, canOrder, orderHours } from "./order.js";
+import { addToCart, setProducts, setSettings, initOrder, updateFab, canOrder, orderHours } from "./order.js?v=20270102a";
 import { toast } from "../shared/utils.js";
 
 const grid = document.querySelector("#menu-grid");

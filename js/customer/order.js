@@ -595,6 +595,7 @@ async function refreshOrder(silent = false) {
   const next = typeof data === "string" ? JSON.parse(data) : data;
   const prevStatus = state.order.status;
   const changed = next.status !== state.order.status || next.payment_status !== state.order.payment_status;
+  const itemsFilled = !(state.order.items?.length) && Boolean(next.items?.length);
   // Gabungkan tanpa menimpa field lama yang tidak dikirim server (mis. order.items).
   state.order = { ...state.order, ...next, items: next.items?.length ? next.items : state.order.items };
   if (changed) {
@@ -608,7 +609,8 @@ async function refreshOrder(silent = false) {
       if (next.status === "expired") toastLine("Pesanan kedaluwarsa. Silakan buat pesanan baru.");
     }
   } else if (state.view === "status" && state.sheet && !state.sheet.classList.contains("hidden")) {
-    tickTimer();
+    // Rincian item baru tersedia setelah get_order pertama (create_order belum mengembalikan items).
+    if (itemsFilled) renderPanel(); else tickTimer();
   }
   if (prevStatus === "pending" && next.status !== "pending") stopPolling();
 }

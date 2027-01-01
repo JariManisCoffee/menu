@@ -519,3 +519,6 @@ async function boot() {
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
 else boot();
+
+// Dipakai modul Kasir Order (js/admin/cashier-order.js) agar struk 2 rangkap memakai pengaturan yang sama.
+export { loadReceiptSettings, printReceipt };

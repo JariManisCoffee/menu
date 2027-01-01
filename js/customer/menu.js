@@ -1,7 +1,7 @@
-﻿import { supabase, configured } from "../supabase.js";
+import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml } from "../shared/utils.js";
 import { initSiteAnimations, animateMenuCards, animateChip, animateTabs } from "./animations.js";
-import { addToCart, setProducts, setSettings, initOrder, updateFab, canOrder, orderHours } from "./order.js?v=20270102b";
+import { addToCart, setProducts, setSettings, initOrder, updateFab, canOrder, orderHours } from "./order.js?v=20270102c";
 import { toast } from "../shared/utils.js";
 
 const grid = document.querySelector("#menu-grid");
@@ -144,7 +144,7 @@ const supportsOrder = () => typeof window.JM_ORDER_ENABLED !== "undefined" && Bo
 function cardHtml(p) {
   const orderable = p.is_available && supportsOrder();
   const closed = orderable && !canOrder();
-  return `<article class="menu-card ${p.is_available ? "" : "sold"}" data-product-id="${p.id}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div>${orderable ? `<button type="button" class="menu-add ${closed ? "is-closed" : ""}" data-add="${p.id}" aria-label="${closed ? "Close order â€” pesanan online tutup" : `Tambah ${escapeHtml(p.name)} ke pesanan`}" title="${closed ? "Close order" : "Tambah ke pesanan"}">${closed ? "â°" : "ï¼‹"}</button>` : ""}</article>`;
+  return `<article class="menu-card ${p.is_available ? "" : "sold"}" data-product-id="${p.id}"><div class="menu-photo-wrap"><img class="menu-photo" src="${escapeHtml(publicImage(p))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='assets/images/food-placeholder.svg'">${p.is_available ? "" : '<span class="sold-label">Sold out</span>'}</div><div class="menu-info"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span class="menu-price">${rupiah(p.price)}</span></div>${orderable ? `<button type="button" class="menu-add ${closed ? "is-closed" : ""}" data-add="${p.id}" aria-label="${closed ? "Close order — pesanan online tutup" : `Tambah ${escapeHtml(p.name)} ke pesanan`}" title="${closed ? "Close order" : "Tambah ke pesanan"}">${closed ? "⏰" : "＋"}</button>` : ""}</article>`;
 }
 
 function bindAddButtons() {
@@ -171,7 +171,7 @@ function renderOrderStatus() {
     banner.setAttribute("role", "status");
     grid.parentNode.insertBefore(banner, grid);
   }
-  banner.innerHTML = `<span class="osb-icon">â°</span><div><b>Close order</b><p>${hours.message}</p></div>`;
+  banner.innerHTML = `<span class="osb-icon">⏰</span><div><b>Close order</b><p>${hours.message}</p></div>`;
 }
 
 function groupHeadingHtml(name, count) {
@@ -253,7 +253,7 @@ async function load() {
   applyBranding(s.data || {});
   renderSocial(s.data || {});
   renderAddress(s.data?.address);
-  if (s.data?.name) document.title = `${s.data.name} â€” ${s.data.tagline || "Coffee & Food"}`;
+  if (s.data?.name) document.title = `${s.data.name} — ${s.data.tagline || "Coffee & Food"}`;
   window.JM_REFRESH_MENU = load;
   if (searchParams().has("reset-order")) {
     try { localStorage.removeItem("jm_order_id_v1"); } catch { /* ignore */ }
@@ -278,10 +278,10 @@ setInterval(() => {
   lastOrderOpen = open;
   document.querySelectorAll(".menu-add").forEach(btn => {
     btn.classList.toggle("is-closed", !open);
-    btn.textContent = open ? "ï¼‹" : "â°";
+    btn.textContent = open ? "＋" : "⏰";
     btn.title = open ? "Tambah ke pesanan" : "Close order";
     const name = products.find(p => p.id === btn.dataset.add)?.name || "menu";
-    btn.setAttribute("aria-label", open ? `Tambah ${name} ke pesanan` : "Close order â€” pesanan online tutup");
+    btn.setAttribute("aria-label", open ? `Tambah ${name} ke pesanan` : "Close order — pesanan online tutup");
   });
   renderOrderStatus();
 }, 15000);

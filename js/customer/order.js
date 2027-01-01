@@ -1,4 +1,4 @@
-﻿// Jari Manis â€” keranjang, checkout, status pesanan, dan pembayaran (QRIS / transfer / cash).
+// Jari Manis — keranjang, checkout, status pesanan, dan pembayaran (QRIS / transfer / cash).
 import { supabase } from "../supabase.js";
 import { rupiah, escapeHtml } from "../shared/utils.js";
 
@@ -65,7 +65,7 @@ const cartQty = id => state.cart.find(i => i.id === id)?.qty || 0;
 
 const paymentLabel = m => ({ qris: "QRIS", bank_transfer: "Transfer Bank", cash: "Tunai (bayar di kasir)" }[m] || m);
 const serviceLabel = s => (s === "take_away" ? "Take away" : "Dine-in");
-const fmtDateTime = v => v ? new Date(v).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "â€”";
+const fmtDateTime = v => v ? new Date(v).toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 
 /* ------------------------------------------------------- jam buka order */
 // Semua jam disimpan & dibandingkan dalam WITA (UTC+8, tanpa DST).
@@ -209,13 +209,13 @@ function itemRow(item, editable = true) {
   if (!editable) {
     return `<li class="co-item" data-id="${escapeHtml(item.id)}">
       <div class="co-item-main"><b>${escapeHtml(item.name)}</b></div>
-      <span class="co-line">${item.qty}Ã—</span><span class="co-line">${rupiah(Number(item.price) * Number(item.qty))}</span>
+      <span class="co-line">${item.qty}×</span><span class="co-line">${rupiah(Number(item.price) * Number(item.qty))}</span>
     </li>`;
   }
   return `<li class="co-item" data-id="${escapeHtml(item.id)}">
     <img src="${escapeHtml(img)}" alt="" onerror="this.src='assets/images/food-placeholder.svg'">
     <div class="co-item-main"><b>${escapeHtml(item.name)}</b><small>${rupiah(item.price)}</small></div>
-    <div class="co-qty"><button type="button" data-act="minus" aria-label="Kurangi ${escapeHtml(item.name)}">âˆ’</button><span>${item.qty}</span><button type="button" data-act="plus" aria-label="Tambah ${escapeHtml(item.name)}">ï¼‹</button></div><span class="co-line">${rupiah(Number(item.price) * Number(item.qty))}</span>
+    <div class="co-qty"><button type="button" data-act="minus" aria-label="Kurangi ${escapeHtml(item.name)}">−</button><span>${item.qty}</span><button type="button" data-act="plus" aria-label="Tambah ${escapeHtml(item.name)}">＋</button></div><span class="co-line">${rupiah(Number(item.price) * Number(item.qty))}</span>
   </li>`;
 }
 
@@ -223,7 +223,7 @@ function closedNoticeHtml(hours) {
   const sub = state.settings.orders_enabled
     ? `Pesanan online tutup. Buka lagi pukul <b>${fmtClock(hours.openM)} WITA</b>.`
     : "Silakan pesan langsung kepada kasir kami.";
-  return `<div class="co-closed" role="status"><span class="co-closed-icon">â°</span><b>Close order</b><p>${sub}</p><small>Jam pesanan: ${fmtClock(hours.openM)} â€“ ${fmtClock(hours.closeM)} WITA</small></div>`;
+  return `<div class="co-closed" role="status"><span class="co-closed-icon">⏰</span><b>Close order</b><p>${sub}</p><small>Jam pesanan: ${fmtClock(hours.openM)} – ${fmtClock(hours.closeM)} WITA</small></div>`;
 }
 
 function renderPanel() {
@@ -232,13 +232,13 @@ function renderPanel() {
   const enabled = hours.open;
   ui.heading.textContent = state.view === "cart" ? "Pesananmu" : (state.view === "checkout" ? "Detail pesanan" : "Status pesanan");
   if (state.view === "cart") {
-    ui.subheading.textContent = state.cart.length ? `${countItems()} item Â· ${rupiah(cartTotal())}` : "Keranjang masih kosong";
+    ui.subheading.textContent = state.cart.length ? `${countItems()} item · ${rupiah(cartTotal())}` : "Keranjang masih kosong";
     ui.body.innerHTML = `${!enabled ? closedNoticeHtml(hours) : ""}${state.cart.length
       ? `<ul class="co-items ${enabled ? "" : "locked"}">${state.cart.map(i => itemRow(i, true)).join("")}</ul>`
-      : `<div class="co-empty"><span>â˜•</span><p>${enabled ? "Belum ada item di keranjang.<br>Tutup panel ini dan pilih menu favoritmu." : "Keranjang masih kosong.<br>Pesanan bisa dibuat lagi saat jam buka."}</p><button type="button" class="co-link" id="go-menu">Lihat menu</button></div>`}`;
+      : `<div class="co-empty"><span>☕</span><p>${enabled ? "Belum ada item di keranjang.<br>Tutup panel ini dan pilih menu favoritmu." : "Keranjang masih kosong.<br>Pesanan bisa dibuat lagi saat jam buka."}</p><button type="button" class="co-link" id="go-menu">Lihat menu</button></div>`}`;
     ui.footer.innerHTML = state.cart.length
       ? `<div class="co-total"><span>Total</span><b>${rupiah(cartTotal())}</b></div>
-         <button type="button" class="co-primary" id="co-checkout" ${enabled ? "" : "disabled"}>${enabled ? "Lanjut pesan" : "Close order â€” belum bisa pesan"}</button>
+         <button type="button" class="co-primary" id="co-checkout" ${enabled ? "" : "disabled"}>${enabled ? "Lanjut pesan" : "Close order — belum bisa pesan"}</button>
          ${enabled ? "" : '<p class="co-note">Keranjangmu tetap tersimpan. Selesaikan pesanan saat jam buka.</p>'}`
       : "";
     ui.body.querySelectorAll(".co-item").forEach(row => {
@@ -260,10 +260,10 @@ function renderPanel() {
     return;
   }
   if (state.view === "checkout") {
-    ui.subheading.textContent = `${countItems()} item Â· ${rupiah(cartTotal())}`;
+    ui.subheading.textContent = `${countItems()} item · ${rupiah(cartTotal())}`;
     ui.footer.innerHTML = "";
     if (!enabled) {
-      ui.body.innerHTML = `${closedNoticeHtml(hours)}<button type="button" class="co-primary" id="co-back-cart">â† Kembali ke keranjang</button>`;
+      ui.body.innerHTML = `${closedNoticeHtml(hours)}<button type="button" class="co-primary" id="co-back-cart">← Kembali ke keranjang</button>`;
       const back = q("#co-back-cart");
       if (back) back.onclick = () => { state.view = "cart"; renderPanel(); };
       return;
@@ -333,7 +333,7 @@ async function submitOrder(payload) {
   if (!canOrder()) { showError(errorEl, orderHours().message); renderPanel(); return; }
   state.submitting = true;
   const btn = q(".co-primary");
-  if (btn) { btn.disabled = true; btn.textContent = "Membuat pesananâ€¦"; }
+  if (btn) { btn.disabled = true; btn.textContent = "Membuat pesanan…"; }
   try {
     const { data, error } = await supabase.rpc("create_order", {
       p_customer_name: payload.name,
@@ -355,7 +355,7 @@ async function submitOrder(payload) {
   } catch (err) {
     const msg = String(err.message || "Pesanan gagal dibuat.");
     if (msg.startsWith("CLOSE_ORDER:")) {
-      // Server menolak karena di luar jam buka â†’ tampilkan keterangan close order.
+      // Server menolak karena di luar jam buka → tampilkan keterangan close order.
       // (Jam di perangkat mungkin berbeda; paksa state jadi tertutup sampai user memuat ulang.)
       state.forceClosed = true;
       state.view = "cart";
@@ -393,7 +393,7 @@ function statusBlock() {
     <span class="co-ticket-label">${ticketLabelText(o)}</span>
     <div class="co-code">${escapeHtml(o.order_code)}</div>
     <b class="co-name">${escapeHtml(o.customer_name)}</b>
-    <div class="co-ticket-meta"><span>${serviceLabel(o.service_type)}${o.table_number ? ` Â· Meja ${escapeHtml(o.table_number)}` : ""} Â· ${paymentLabel(o.payment_method)}</span></div>
+    <div class="co-ticket-meta"><span>${serviceLabel(o.service_type)}${o.table_number ? ` · Meja ${escapeHtml(o.table_number)}` : ""} · ${paymentLabel(o.payment_method)}</span></div>
     ${o.status === "pending" && !paid ? `<div class="co-timer" data-expires="${o.expires_at}"><span>Berlaku selama</span><b class="co-clock">${fmtTime(remaining)}</b></div>` : ""}
     ${["confirmed", "completed"].includes(o.status) ? `<div class="co-stamp">TERKONFIRMASI</div>` : ""}
     <ol class="co-steps">${steps.map(s => `<li class="${s.done ? "done" : ""} ${s.active ? "active" : ""}">${escapeHtml(s.label)}</li>`).join("")}</ol>
@@ -404,10 +404,10 @@ function ticketLabelText(o) {
   if (!o) return "";
   if (o.status === "pending") {
     if (o.payment_status === "unpaid") return `Bayar dengan ${paymentLabel(o.payment_method)}`;
-    return "Bukti pembayaran â€” tunjukkan ke kasir";
+    return "Bukti pembayaran — tunjukkan ke kasir";
   }
   if (o.status === "confirmed") return "Pesanan dikonfirmasi";
-  if (o.status === "completed") return "Selesai â€” selamat menikmati";
+  if (o.status === "completed") return "Selesai — selamat menikmati";
   if (o.status === "expired") return "Pesanan kedaluwarsa";
   if (o.status === "cancelled") return "Pesanan dibatalkan";
   return "Pesanan tidak aktif";
@@ -428,7 +428,7 @@ export const paymentTimerMinutes = () => {
 const timerLabel = () => (paymentTimerMinutes() >= 60 && paymentTimerMinutes() % 60 === 0 ? `${paymentTimerMinutes() / 60} jam` : `${paymentTimerMinutes()} menit`);
 
 /* --------------------------------------------- rekening transfer */
-// Satu baris rekening: "BCA 1234567890 a.n. Jari Manis" â†’ bank, nomor, atas nama.
+// Satu baris rekening: "BCA 1234567890 a.n. Jari Manis" → bank, nomor, atas nama.
 function parseBank(line) {
   const raw = String(line || "").trim();
   // "BCA 1234567890 a.n. Jari Manis" | "BRI 0987654321" | "a.n. Bank Mandiri 1122334455" | "Bank Mandiri 1122334455 (Jari Manis)"
@@ -482,7 +482,7 @@ function bindBankCopy(root) {
       const ok = await copyText(btn.dataset.copy);
       const old = btn.dataset.label || btn.textContent;
       btn.dataset.label = old;
-      btn.textContent = ok ? "Tersalin âœ“" : "Gagal menyalin";
+      btn.textContent = ok ? "Tersalin ✓" : "Gagal menyalin";
       btn.classList.toggle("copied", ok);
       toastLine(ok ? `Nomor rekening ${btn.dataset.copy} disalin` : "Gagal menyalin nomor rekening");
       setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1800);
@@ -501,9 +501,9 @@ function paymentBlock() {
   const qrisSrc = qrisPath ? (qrisPath.startsWith("qr/") ? DELIVERY + qrisPath : supabase.storage.from("menu-images").getPublicUrl(qrisPath).data.publicUrl) : "";
   const banks = String(state.settings.bank_accounts || "").split("\n").map(x => x.trim()).filter(Boolean);
   const proofHtml = awaiting
-    ? `<div class="co-proof-done"><b>Bukti pembayaran terkirim âœ“</b><p>Menunggu verifikasi kasir. Tunjukkan ID <b>${escapeHtml(o.order_code)}</b> ke kasir.</p><button type="button" class="co-link" id="co-reupload">Ganti bukti pembayaran</button></div>`
+    ? `<div class="co-proof-done"><b>Bukti pembayaran terkirim ✓</b><p>Menunggu verifikasi kasir. Tunjukkan ID <b>${escapeHtml(o.order_code)}</b> ke kasir.</p><button type="button" class="co-link" id="co-reupload">Ganti bukti pembayaran</button></div>`
     : `<form id="co-proof-form" class="co-proof-form">
-        <label class="co-upload"><input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required><span>ðŸ“· Unggah bukti ${o.payment_method === "qris" ? "pembayaran QRIS" : "transfer"}</span></label>
+        <label class="co-upload"><input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required><span>📷 Unggah bukti ${o.payment_method === "qris" ? "pembayaran QRIS" : "transfer"}</span></label>
         <button type="submit" class="co-primary">Kirim bukti pembayaran</button>
         <p class="co-note" id="co-proof-error" role="alert"></p>
         <p class="co-note co-note-left">Bayar &amp; kirim bukti dalam <b>${timerLabel()}</b>.</p>
@@ -534,7 +534,7 @@ function renderOrderView() {
   const reupload = q("#co-reupload");
   if (reupload) reupload.onclick = () => {
     const f = q(".co-proof-done");
-    if (f) f.innerHTML = `<form id="co-proof-form" class="co-proof-form"><label class="co-upload"><input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required><span>ðŸ“· Unggah bukti pembayaran baru</span></label><button type="submit" class="co-primary">Kirim bukti pembayaran</button><p class="co-note" id="co-proof-error" role="alert"></p></form>`;
+    if (f) f.innerHTML = `<form id="co-proof-form" class="co-proof-form"><label class="co-upload"><input type="file" name="proof" accept="image/png,image/jpeg,image/webp" required><span>📷 Unggah bukti pembayaran baru</span></label><button type="submit" class="co-primary">Kirim bukti pembayaran</button><p class="co-note" id="co-proof-error" role="alert"></p></form>`;
     const f2 = q("#co-proof-form");
     if (f2) f2.onsubmit = ev => { ev.preventDefault(); uploadProof(); };
   };
@@ -557,7 +557,7 @@ async function uploadProof() {
   if (file.size > 5 * 1024 * 1024) return showError(errorEl, "Ukuran foto maksimal 5 MB.");
   const btn = form.querySelector("button[type=submit]");
   btn.disabled = true;
-  btn.textContent = "Mengunggahâ€¦";
+  btn.textContent = "Mengunggah…";
   try {
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `${state.order.id}/${crypto.randomUUID()}.${ext}`;
@@ -603,7 +603,7 @@ async function refreshOrder(silent = false) {
     // Perubahan status selalu menggambar ulang tiket (termasuk saat panel sedang tertutup).
     if (state.view === "status") renderPanel();
     if (state.view === "status" && ui.sheet && !ui.sheet.classList.contains("hidden")) {
-      if (next.status === "confirmed") toastLine("Pesananmu terkonfirmasi kasir. Dapur mulai menyiapkan! ðŸ³");
+      if (next.status === "confirmed") toastLine("Pesananmu terkonfirmasi kasir. Dapur mulai menyiapkan! 🍳");
       if (next.status === "completed") toastLine("Selamat menikmati! Terima kasih sudah pesan di Jari Manis.");
       if (next.status === "cancelled") toastLine("Pesanan dibatalkan. Silakan hubungi kasir.");
       if (next.status === "expired") toastLine("Pesanan kedaluwarsa. Silakan buat pesanan baru.");
@@ -683,7 +683,7 @@ function tickTimer() {
     lastTimerRefresh = Date.now();
     refreshOrder(true);
   }
-  // Timer habis saat panel sedang ditutup â†’ tetap kedaluwarsakan (server juga menolak saat ditutup).
+  // Timer habis saat panel sedang ditutup → tetap kedaluwarsakan (server juga menolak saat ditutup).
   if (remaining <= 0 && state.order?.status === "pending" && Date.now() - lastTickAt > 15000) {
     lastTickAt = Date.now();
     refreshOrder(true);

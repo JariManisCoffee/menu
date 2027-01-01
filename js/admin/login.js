@@ -6,7 +6,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();error.textContent=""
  if(err){error.textContent=err.message;return;}
  const {data:profile,error:pe}=await supabase.from("admin_profiles").select("role,is_active").eq("id",data.user.id).single();
  if(pe||!profile?.is_active){await supabase.auth.signOut();error.textContent="Akun tidak memiliki akses admin aktif.";return;}
- location.href="admin.html";
+ location.href="admin";
 });
 const setupForm=document.querySelector("#set-password-form");
 if(location.search.includes("set-password=1")){
@@ -17,6 +17,6 @@ if(location.search.includes("set-password=1")){
     e.preventDefault(); const password=document.querySelector("#new-password").value;
     const {error}=await supabase.auth.updateUser({password});
     if(error){document.querySelector("#password-error").textContent=error.message;return;}
-    location.href="admin.html";
+    location.href="admin";
   });
 }

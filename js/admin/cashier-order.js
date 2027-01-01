@@ -4,7 +4,7 @@
 import { supabase, configured } from "../supabase.js";
 import { rupiah, escapeHtml, toast } from "../shared/utils.js";
 // URL harus sama persis dengan tag <script> cashier.js di admin.html agar modul tidak dieksekusi dua kali.
-import { loadReceiptSettings, printReceipt } from "./cashier.js?v=20270101b";
+import { loadReceiptSettings, printReceipt } from "./cashier.js?v=20270102a";
 
 const $ = s => document.querySelector(s);
 
@@ -249,7 +249,7 @@ function bindEvents() {
 }
 
 async function boot() {
-  if (!configured || location.pathname.endsWith("login.html")) return;
+  if (!configured || /(^|\/)login(\.html)?$/.test(location.pathname)) return;
   if (!$("#view-cashier-order")) return;
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;

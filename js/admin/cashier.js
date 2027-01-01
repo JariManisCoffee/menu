@@ -472,7 +472,7 @@ async function loadReceiptSettings() {
 }
 
 async function boot() {
-  if (!configured || location.pathname.endsWith("login.html")) return;
+  if (!configured || /(^|\/)login(\.html)?$/.test(location.pathname)) return;
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
   const { data: profile } = await supabase.from("admin_profiles").select("role,is_active").eq("id", session.user.id).single();

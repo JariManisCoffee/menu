@@ -520,7 +520,7 @@ function paymentBlock() {
 function renderOrderView() {
   const o = state.order;
   const itemsHtml = (o.items || []).map(i => itemRow({ id: i.product_name, name: i.product_name, price: i.unit_price, qty: i.qty, image: "" }, false)).join("");
-  ui.subheading.textContent = state.order.payment_status === "paid" || state.order.status !== "pending" ? "Tunjukkan bukti ini ke kasir" : "Selesaikan pembayaran";
+  ui.subheading.textContent = ["paid", "pending_review"].includes(state.order.payment_status) || state.order.status !== "pending" ? "Tunjukkan bukti ini ke kasir" : "Selesaikan pembayaran";
   ui.body.innerHTML = `${statusBlock()}
     ${paymentBlock()}
     <section class="co-order-items"><h4>Rincian pesanan</h4><ul class="co-items readonly">${itemsHtml}</ul>
